@@ -37,10 +37,21 @@ jobs:
       - name: Update Homebrew
         run: brew update
 
+      # Homebrew no longer loads formulae from file paths, only by name,
+      # and it refuses formulae from untrusted taps. So trust the tap and
+      # link the checkout into the tap location, the same as validate.yml.
+      - name: Link checkout as the emacs-plus tap
+        run: |
+          brew trust d12frosted/emacs-plus
+          TAP_DIR="$(brew --repository)/Library/Taps/d12frosted/homebrew-emacs-plus"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+
       - name: Build emacs-plus@31
         run: |
           export HOMEBREW_DEVELOPER=1
-          brew install --formula Formula/emacs-plus@31.rb --verbose
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          brew install --formula d12frosted/emacs-plus/emacs-plus@31 --verbose
 
       - name: Test installation
         run: $(brew --prefix)/bin/emacs --batch --eval='(print (+ 2 2))'
