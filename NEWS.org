@@ -3,6 +3,20 @@
 
 This file documents notable changes to Emacs Plus.
 
+* 2026-12-03
+
+** Bug fixes
+
+*** Emacs 31 could stop responding without a beach ball
+
+To leave its event loop, Emacs on macOS posts an event addressed to the main window. When there is no main window, for example when every frame is minimized or while focus moves between windows, macOS drops that event. Nothing else wakes the loop after that, so Emacs stops responding, and since the main thread is idle there is no spinning cursor either. See [[https://debbugs.gnu.org/cgi/bugreport.cgi?bug=72496][bug#72496]].
+
+The fix from Emacs master sends the event to a window that exists. It is not in the =emacs-31= branch yet, so =emacs-plus@31= applies it as a built-in patch, and it will be dropped once it lands there. =emacs-plus@32= and =emacs-plus-app@master= already have it. =emacs-plus-app= and =emacs-plus-app@next= get it with their next build.
+
+#+begin_src bash
+  brew reinstall emacs-plus@31
+#+end_src
+
 * 2026-11-15
 
 ** Bug fixes

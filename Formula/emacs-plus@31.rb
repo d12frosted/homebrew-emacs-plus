@@ -77,6 +77,7 @@ class EmacsPlusAT31 < EmacsBase
   local_patch "system-appearance", sha: "53283503db5ed2887e9d733baaaf80f2c810e668e782e988bda5855a0b1ebeb4"
   local_patch "round-undecorated-frame", sha: "c9430a1ead81e313b3d2877ff6f8044fb29441eecc7cc42000515d7c8ec6380f"
   local_patch "fix-ns-scroll-crash", sha: "3250bf6e45cdcb3f4cbc0ace2d2d3200464331cbfb34613980554e31ec45fe6c"
+  local_patch "fix-ns-appdefined-window", sha: "5132385d22dd3c2706df6dab95dd6237fb3b4ad15eaad07af71e2fafc03ac78e"
 
   #
   # Install

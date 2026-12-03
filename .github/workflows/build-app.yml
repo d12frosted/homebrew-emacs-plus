@@ -91,6 +91,7 @@ jobs:
             "round-undecorated-frame"
             "fix-ns-x-colors"
             "fix-ns-scroll-crash"
+            "fix-ns-appdefined-window"
           )
           for patch_name in "${PATCHES[@]}"; do
             patch_file="../patches/emacs-$EMACS_VERSION/${patch_name}.patch"
@@ -541,6 +542,7 @@ jobs:
             "round-undecorated-frame"
             "fix-ns-x-colors"
             "fix-ns-scroll-crash"
+            "fix-ns-appdefined-window"
           )
           for patch_name in "${PATCHES[@]}"; do
             patch_file="../patches/emacs-$EMACS_VERSION/${patch_name}.patch"
@@ -991,6 +993,7 @@ jobs:
             "round-undecorated-frame"
             "fix-ns-x-colors"
             "fix-ns-scroll-crash"
+            "fix-ns-appdefined-window"
           )
           for patch_name in "${PATCHES[@]}"; do
             patch_file="../patches/emacs-$EMACS_VERSION/${patch_name}.patch"

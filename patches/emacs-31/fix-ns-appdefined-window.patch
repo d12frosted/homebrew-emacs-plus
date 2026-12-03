@@ -1,0 +1,56 @@
+Fix NS port freezing without a beach ball (bug#72496).
+
+ns_send_appdefined posts an application-defined event to end the
+[NSApp run] loop, addressed to the main window.  When there is no main
+window (every frame is minimized, or key/main status is being handed
+over), the window number is 0 and AppKit drops the event.  The function
+has already cleared send_appdefined and invalidated the wake-up timer,
+so nothing ends the run loop again and Emacs stops responding, without
+the spinning cursor.  The fix addresses the event to a window that
+exists.
+
+This is commit ef448d2ca99 from Emacs master, not in the emacs-31
+branch as of 31.2-rc1.  Drop it once it lands there.
+See: https://debbugs.gnu.org/cgi/bugreport.cgi?bug=72496
+
+diff --git a/src/nsterm.m b/src/nsterm.m
+--- a/src/nsterm.m
++++ b/src/nsterm.m
+@@ -5029,6 +5029,7 @@ Function modeled after x_draw_glyph_string_box ().
+   if (send_appdefined)
+     {
+       NSEvent *nxev;
++      NSWindow *dest;
+ 
+       /* We only need one NX_APPDEFINED event to stop NXApp from running.  */
+       send_appdefined = NO;
+@@ -5041,11 +5042,28 @@ Function modeled after x_draw_glyph_string_box ().
+           timed_entry = nil;
+         }
+ 
++      /* Address the event to a window that actually exists.  With no main
++         window -- miniaturized, or mid handover of key/main status -- the
++         window number would be 0 and AppKit would silently discard the
++         event.  That is fatal here: send_appdefined has just been cleared
++         and timed_entry invalidated, so nothing would ever end [NSApp run]
++         again, and Emacs would hang forever with its UI unresponsive.  */
++      dest = [NSApp mainWindow];
++      if (dest == nil)
++        dest = [NSApp keyWindow];
++      if (dest == nil)
++        for (NSWindow *cand in [NSApp windows])
++          if ([cand windowNumber] > 0)
++            {
++              dest = cand;
++              break;
++            }
++
+       nxev = [NSEvent otherEventWithType: NSEventTypeApplicationDefined
+                                 location: NSMakePoint (0, 0)
+                            modifierFlags: 0
+                                timestamp: 0
+-                            windowNumber: [[NSApp mainWindow] windowNumber]
++                            windowNumber: [dest windowNumber]
+                                  context: [NSApp context]
+                                  subtype: 0
+                                    data1: value
