@@ -1,0 +1,50 @@
+diff --git a/src/nsxwidget.m b/src/nsxwidget.m
+index dd9ec28..44fcd11 100644
+--- a/src/nsxwidget.m
++++ b/src/nsxwidget.m
+@@ -91,6 +91,7 @@ - (id) initWithFrame:(CGRect)frame
+         @" AppleWebKit/603.3.8 (KHTML, like Gecko)"
+         @" Version/11.0.1 Safari/603.3.8";
+       [scriptor addScriptMessageHandler:self name:@"keyDown"];
++      [scriptor addScriptMessageHandler:self name:@"emacs"];
+       WKUserScript *userScript = [[[WKUserScript alloc]
+                                     initWithSource:xwScript
+                                      injectionTime:
+@@ -314,6 +315,29 @@ + (void) initialize
+ - (void) userContentController:(WKUserContentController *)userContentController
+       didReceiveScriptMessage:(WKScriptMessage *)message
+ {
++  if ([message.name isEqualToString:@"emacs"])
++    {
++      /* Strings pass through; arrays and dictionaries are sent as
++         JSON.  Anything over 1 MB is dropped.  */
++      NSString *body = nil;
++      if ([message.body isKindOfClass:NSString.class])
++        body = message.body;
++      else if ([NSJSONSerialization isValidJSONObject:message.body])
++        {
++          NSData *data = [NSJSONSerialization dataWithJSONObject:message.body
++                                                         options:0
++                                                           error:nil];
++          if (data)
++            body = [[[NSString alloc] initWithData:data
++                                          encoding:NSUTF8StringEncoding]
++                     autorelease];
++        }
++      if (body && [body lengthOfBytesUsingEncoding:NSUTF8StringEncoding]
++          <= 1024 * 1024)
++        store_xwidget_event_string (self.xw, "script-message",
++                                    [body UTF8String]);
++      return;
++    }
+   if ([message.body isEqualToString:@"C-g"])
+     {
+       /* Just give up focus, no relay "C-g" to emacs, another "C-g"
+@@ -512,6 +536,7 @@ - (BOOL) isFlipped { return YES; }
+         ((XwWebView *) xw->xwWidget).configuration.userContentController;
+       [scriptor removeAllUserScripts];
+       [scriptor removeScriptMessageHandlerForName:@"keyDown"];
++      [scriptor removeScriptMessageHandlerForName:@"emacs"];
+ 
+       if (xw->xv)
+         xw->xv->model = Qnil; /* Make sure related view stale.  */

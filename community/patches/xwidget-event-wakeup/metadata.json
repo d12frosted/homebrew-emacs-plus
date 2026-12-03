@@ -1,0 +1,13 @@
+{
+  "name": "xwidget-event-wakeup",
+  "description": "Wakes the macOS event loop when a WebKit xwidget queues an event, so Lisp sees it promptly",
+  "maintainer": {
+    "github": "shogi-dojo"
+  },
+  "compatibility": {
+    "emacs_versions": [
+      "31"
+    ]
+  },
+  "created_at": "2026-11-29"
+}

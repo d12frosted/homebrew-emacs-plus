@@ -9,6 +9,21 @@
     },
     "mac-font-use-typo-metrics": {
       "directory": "patches/mac-font-use-typo-metrics"
+    },
+    "xwidget-non-persistent": {
+      "directory": "patches/xwidget-non-persistent"
+    },
+    "xwidget-event-wakeup": {
+      "directory": "patches/xwidget-event-wakeup"
+    },
+    "xwidget-load-html": {
+      "directory": "patches/xwidget-load-html"
+    },
+    "xwidget-script-message": {
+      "directory": "patches/xwidget-script-message"
+    },
+    "xwidget-transparent": {
+      "directory": "patches/xwidget-transparent"
     }
   },
   "icons": {

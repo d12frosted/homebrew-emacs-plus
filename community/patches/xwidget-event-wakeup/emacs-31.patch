@@ -1,0 +1,91 @@
+diff --git a/src/nsterm.h b/src/nsterm.h
+index b21dd51..8f4fc6a 100644
+--- a/src/nsterm.h
++++ b/src/nsterm.h
+@@ -1107,6 +1107,7 @@ struct x_output
+ 
+ extern struct ns_display_info *ns_term_init (Lisp_Object display_name);
+ extern void ns_term_shutdown (int sig);
++extern void ns_send_appdefined (int value);
+ 
+ #ifdef NS_IMPL_GNUSTEP
+ /* In nsfont.m, called from fontset.c.  */
+diff --git a/src/nsterm.m b/src/nsterm.m
+index a5273e9..e0e840e 100644
+--- a/src/nsterm.m
++++ b/src/nsterm.m
+@@ -5002,11 +5002,11 @@ Function modeled after x_draw_glyph_string_box ().
+    ========================================================================== */
+ 
+ 
+-static void
++void
+ ns_send_appdefined (int value)
+ /* --------------------------------------------------------------------------
+-    Internal: post an appdefined event which EmacsApp-sendEvent will
+-              recognize and take as a command to halt the event loop.
++    Post an appdefined event which EmacsApp-sendEvent will recognize
++    and take as a command to halt the event loop.
+    -------------------------------------------------------------------------- */
+ {
+   NSTRACE_WHEN (NSTRACE_GROUP_EVENTS, "ns_send_appdefined(%d)", value);
+diff --git a/src/xwidget.c b/src/xwidget.c
+index e2ab749..f870694 100644
+--- a/src/xwidget.c
++++ b/src/xwidget.c
+@@ -48,6 +48,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
+ #include <X11/extensions/XInput2.h>
+ #endif
+ #elif defined NS_IMPL_COCOA
++#include "nsterm.h"
+ #include "nsxwidget.h"
+ #endif
+ 
+@@ -2280,6 +2281,20 @@ xwidget_expose (struct xwidget_view *xv)
+ #endif
+ #endif /* USE_GTK */
+ 
++/* Store EVENT in the keyboard buffer.  */
++
++static void
++xwidget_store_event (struct input_event *event)
++{
++  kbd_buffer_store_event (event);
++#ifdef NS_IMPL_COCOA
++  /* WebKit calls its delegates from within the NS run loop, which
++     keeps running after an event is stored here.  Stop it, or the
++     event can wait until unrelated input or a timer wakes Emacs.  */
++  ns_send_appdefined (-1);
++#endif
++}
++
+ void
+ store_xwidget_event_string (struct xwidget *xw, const char *eventname,
+                             const char *eventstr)
+@@ -2291,7 +2306,7 @@ store_xwidget_event_string (struct xwidget *xw, const char *eventname,
+   event.kind = XWIDGET_EVENT;
+   event.frame_or_window = Qnil;
+   event.arg = list3 (intern (eventname), xwl, build_string (eventstr));
+-  kbd_buffer_store_event (&event);
++  xwidget_store_event (&event);
+ }
+ 
+ void
+@@ -2311,7 +2326,7 @@ store_xwidget_download_callback_event (struct xwidget *xw,
+                      build_string (url),
+                      build_string (mimetype),
+                      build_string (filename));
+-  kbd_buffer_store_event (&event);
++  xwidget_store_event (&event);
+ }
+ 
+ void
+@@ -2326,7 +2341,7 @@ store_xwidget_js_callback_event (struct xwidget *xw,
+   event.kind = XWIDGET_EVENT;
+   event.frame_or_window = Qnil;
+   event.arg = list4 (Qjavascript_callback, xwl, proc, argument);
+-  kbd_buffer_store_event (&event);
++  xwidget_store_event (&event);
+ }
+ 
+ 
