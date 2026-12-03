@@ -1,0 +1,101 @@
+diff --git a/src/nsxwidget.h b/src/nsxwidget.h
+index f6dd12c..e30532a 100644
+--- a/src/nsxwidget.h
++++ b/src/nsxwidget.h
+@@ -35,6 +35,8 @@ bool nsxwidget_is_web_view (struct xwidget *xw);
+ Lisp_Object nsxwidget_webkit_uri (struct xwidget *xw);
+ Lisp_Object nsxwidget_webkit_title (struct xwidget *xw);
+ void nsxwidget_webkit_goto_uri (struct xwidget *xw, const char *uri);
++bool nsxwidget_webkit_load_html (struct xwidget *xw, const char *html,
++                                 const char *base_uri);
+ void nsxwidget_webkit_goto_history (struct xwidget *xw, int rel_pos);
+ double nsxwidget_webkit_estimated_load_progress(struct xwidget *xw);
+ void nsxwidget_webkit_stop_loading (struct xwidget *xw);
+diff --git a/src/nsxwidget.m b/src/nsxwidget.m
+index dd9ec28..aea8a59 100644
+--- a/src/nsxwidget.m
++++ b/src/nsxwidget.m
+@@ -370,6 +370,23 @@ - (void) userContentController:(WKUserContentController *)userContentController
+   }
+ }
+ 
++/* Make XW render HTML, resolving relative URLs against BASE_URI.  Both
++   are UTF-8 strings.  Return false if HTML is not valid UTF-8.  */
++bool
++nsxwidget_webkit_load_html (struct xwidget *xw, const char *html,
++                            const char *base_uri)
++{
++  XwWebView *xwWebView = (XwWebView *) xw->xwWidget;
++  NSString *htmlString = [NSString stringWithUTF8String:html];
++  NSString *baseString = [NSString stringWithUTF8String:base_uri];
++  NSURL *baseURL = baseString ? [NSURL URLWithString:baseString] : nil;
++
++  if (!htmlString)
++    return false;
++  [xwWebView loadHTMLString:htmlString baseURL:baseURL];
++  return true;
++}
++
+ double
+ nsxwidget_webkit_estimated_load_progress (struct xwidget *xw)
+ {
+diff --git a/src/xwidget.c b/src/xwidget.c
+index e2ab749..d109cd4 100644
+--- a/src/xwidget.c
++++ b/src/xwidget.c
+@@ -3730,7 +3730,6 @@ removes it from `xwidget-list', and detaches it from its buffer.  */)
+   return Qnil;
+ }
+ 
+-#ifdef USE_GTK
+ DEFUN ("xwidget-webkit-load-html", Fxwidget_webkit_load_html,
+        Sxwidget_webkit_load_html, 2, 3, 0,
+        doc: /* Make XWIDGET's WebKit widget render TEXT.
+@@ -3742,8 +3741,11 @@ to "about:blank".  */)
+   (Lisp_Object xwidget, Lisp_Object text, Lisp_Object base_uri)
+ {
+   struct xwidget *xw;
++#ifdef USE_GTK
+   WebKitWebView *webview;
++#endif
+   char *data, *uri;
++  bool loaded = true;
+ 
+   CHECK_LIVE_XWIDGET (xwidget);
+   CHECK_STRING (text);
+@@ -3759,15 +3761,24 @@ to "about:blank".  */)
+ 
+   data = SSDATA (text);
+   uri = SSDATA (base_uri);
+-  webview = WEBKIT_WEB_VIEW (xw->widget_osr);
+ 
+   block_input ();
++#ifdef USE_GTK
++  webview = WEBKIT_WEB_VIEW (xw->widget_osr);
+   webkit_web_view_load_html (webview, data, uri);
++#else
++  loaded = nsxwidget_webkit_load_html (xw, data, uri);
++#endif
+   unblock_input ();
+ 
++  if (!loaded)
++    error ("Text is not valid UTF-8");
++
+   return Qnil;
+ }
+ 
++#ifdef USE_GTK
++
+ DEFUN ("xwidget-webkit-back-forward-list", Fxwidget_webkit_back_forward_list,
+        Sxwidget_webkit_back_forward_list, 1, 2, 0,
+        doc: /* Return the navigation history of XWIDGET, a WebKit xwidget.
+@@ -3966,8 +3977,8 @@ syms_of_xwidget (void)
+   defsubr (&Sset_xwidget_buffer);
+   defsubr (&Sxwidget_webkit_set_cookie_storage_file);
+   defsubr (&Sxwidget_webkit_stop_loading);
+-#ifdef USE_GTK
+   defsubr (&Sxwidget_webkit_load_html);
++#ifdef USE_GTK
+   defsubr (&Sxwidget_webkit_back_forward_list);
+ #endif
+ 

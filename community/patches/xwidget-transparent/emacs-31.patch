@@ -1,0 +1,43 @@
+diff --git a/src/nsxwidget.m b/src/nsxwidget.m
+index dd9ec28..947d5e7 100644
+--- a/src/nsxwidget.m
++++ b/src/nsxwidget.m
+@@ -81,6 +81,19 @@ - (id) initWithFrame:(CGRect)frame
+   self = [super initWithFrame:frame configuration:configuration];
+   if (self)
+     {
++      if (xwidget_webkit_transparent)
++        {
++          /* No white flash before the page paints its own background.
++             drawsBackground is private WebKit API; skip it rather than
++             raise NSUnknownKeyException if a WebKit release drops it.  */
++          if ([self respondsToSelector:
++                      NSSelectorFromString (@"_setDrawsBackground:")]
++              || [self respondsToSelector:
++                         NSSelectorFromString (@"setDrawsBackground:")])
++            [self setValue:@NO forKey:@"drawsBackground"];
++          if (@available (macOS 12.0, *))
++            self.underPageBackgroundColor = [NSColor clearColor];
++        }
+       self.xw = xw;
+       self.urlScriptBlocked = [[[NSMutableDictionary alloc] init]
+                                 autorelease];
+diff --git a/src/xwidget.c b/src/xwidget.c
+index e2ab749..55b7083 100644
+--- a/src/xwidget.c
++++ b/src/xwidget.c
+@@ -3993,6 +3993,14 @@ syms_of_xwidget (void)
+ 	       doc: /* List of all xwidget views.  */);
+   Vxwidget_view_list = Qnil;
+ 
++  DEFVAR_BOOL ("xwidget-webkit-transparent", xwidget_webkit_transparent,
++    doc: /* If non-nil, new NS WebKit xwidgets do not paint a white background.
++The page then shows whatever is behind the widget until its own content
++paints, so a themed page does not flash white while loading.  Only NS WebKit
++widgets honor this.  Modifications do not take effect in existing
++widgets.  */);
++  xwidget_webkit_transparent = false;
++
+   DEFVAR_BOOL ("xwidget-webkit-disable-javascript", xwidget_webkit_disable_javascript,
+     doc: /* If non-nil, disable execution of JavaScript in xwidget WebKit widgets.
+ Modifications to this setting do not take effect in existing WebKit

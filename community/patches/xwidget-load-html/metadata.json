@@ -1,0 +1,13 @@
+{
+  "name": "xwidget-load-html",
+  "description": "Implements xwidget-webkit-load-html for macOS WebKit xwidgets",
+  "maintainer": {
+    "github": "shogi-dojo"
+  },
+  "compatibility": {
+    "emacs_versions": [
+      "31"
+    ]
+  },
+  "created_at": "2026-11-29"
+}

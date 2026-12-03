@@ -1,0 +1,32 @@
+diff --git a/src/nsxwidget.m b/src/nsxwidget.m
+index 5961ff8..e1d1846 100644
+--- a/src/nsxwidget.m
++++ b/src/nsxwidget.m
+@@ -78,6 +78,9 @@ - (id) initWithFrame:(CGRect)frame
+     configuration.preferences.plugInsEnabled = YES;
+ #endif
+ 
++  if (xwidget_webkit_non_persistent)
++    configuration.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore];
++
+   self = [super initWithFrame:frame configuration:configuration];
+   if (self)
+     {
+diff --git a/src/xwidget.c b/src/xwidget.c
+index 4101c5f..ee2e021 100644
+--- a/src/xwidget.c
++++ b/src/xwidget.c
+@@ -4011,6 +4011,13 @@ widgets; kill all xwidget-webkit buffers for changes in this setting
+ to take effect.  */);
+   xwidget_webkit_disable_javascript = false;
+ 
++  DEFVAR_BOOL ("xwidget-webkit-non-persistent", xwidget_webkit_non_persistent,
++    doc: /* If non-nil, new NS WebKit xwidgets keep no cookies or storage on disk.
++Each widget then starts from a clean slate and forgets everything when it
++is killed.  Only NS WebKit widgets honor this.  Modifications do not take
++effect in existing widgets.  */);
++  xwidget_webkit_non_persistent = false;
++
+   Fprovide (intern ("xwidget-internal"), Qnil);
+ 
+   id_to_xwidget_map = CALLN (Fmake_hash_table, QCtest, Qeq,

@@ -1,0 +1,13 @@
+{
+  "name": "xwidget-non-persistent",
+  "description": "Adds xwidget-webkit-non-persistent, which gives new WebKit xwidgets ephemeral storage",
+  "maintainer": {
+    "github": "shogi-dojo"
+  },
+  "compatibility": {
+    "emacs_versions": [
+      "31"
+    ]
+  },
+  "created_at": "2026-11-01"
+}
