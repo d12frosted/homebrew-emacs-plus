@@ -40,12 +40,15 @@ To use the new features, choose which elements should be rendered with transpare
 (set-frame-parameter nil 'ns-alpha-elements '(ns-alpha-all))
 
 ;; Choose elements:
-;; - Full list: ns-alpha-default (default face/background)
-;;              ns-alpha-fringe (fringes + internal border clears)
-;;              ns-alpha-box (boxed face outlines)
-;;              ns-alpha-stipple (stipple mask background clears)
-;;              ns-alpha-relief (3D relief/shadow lines)
-;;              ns-alpha-glyphs (glyph background fills like hl-line/region)
+;; - Full list: ns-alpha-default (default frame background, plus any face/fringe
+;;                                background matching the frame background)
+;;              ns-alpha-fringe  (fringe bitmaps, plus non-default fringe/border
+;;                                background clears)
+;;              ns-alpha-box     (boxed face outlines)
+;;              ns-alpha-stipple (non-default stipple mask background clears)
+;;              ns-alpha-relief  (3D relief/shadow lines)
+;;              ns-alpha-glyphs  (non-default glyph backgrounds like hl-line,
+;;                                region, and mode-line)
 (set-frame-parameter nil 'ns-alpha-elements
     '(ns-alpha-default ns-alpha-fringe ns-alpha-glyphs)) ;; e.g.
 ```
@@ -60,6 +63,12 @@ Then add alpha transparency and blur radius parameters in your config:
 Both features are opt-in via frame parameters (alpha-background and ns-background-blur).
 
 Blur only works on Cocoa frames and is applied dynamically.
+
+### Element Precedence
+
+Background fills whose color matches the frame's default background color always follow `ns-alpha-default`—even when drawn for fontified faces that inherit the frame background, or for fringes, internal borders, or stipple backgrounds with that same color. Instead of painting the frame background a second time over the translucent `NSWindow` background, those regions are cleared (alpha `0`) so the window background shows through uniformly underneath both the frame body and a transparent title bar, without opaque boxes behind syntax-highlighted text.
+
+Element-specific options (`ns-alpha-glyphs`, `ns-alpha-fringe` background clears, and `ns-alpha-stipple`) only apply to background fills whose color differs from the frame background (such as `hl-line`, `region`, and the `mode-line`). Fringe bitmaps (`ns-alpha-fringe`), boxed face outlines (`ns-alpha-box`), and 3D relief lines (`ns-alpha-relief`) keep their independent per-element behavior.
 
 ## Example Config
 
