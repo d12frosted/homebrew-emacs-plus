@@ -1,8 +1,8 @@
 diff --git a/src/frame.c b/src/frame.c
-index 1594578c06d..9f95da7f0d8 100644
+index e632126..60d02c6 100644
 --- a/src/frame.c
 +++ b/src/frame.c
-@@ -1134,6 +1134,7 @@ make_frame (bool mini_p)
+@@ -1209,6 +1209,7 @@ make_frame (bool mini_p)
  #ifdef NS_IMPL_COCOA
    f->ns_appearance = ns_appearance_system_default;
    f->ns_transparent_titlebar = false;
@@ -10,16 +10,16 @@ index 1594578c06d..9f95da7f0d8 100644
  #endif
  #endif
    f->select_mini_window_flag = false;
-@@ -4743,6 +4744,8 @@ static const struct frame_parm_table frame_parms[] =
+@@ -4883,6 +4884,8 @@ static const struct frame_parm_table frame_parms[] =
  #ifdef NS_IMPL_COCOA
    {"ns-appearance",		SYMBOL_INDEX (Qns_appearance)},
    {"ns-transparent-titlebar",	SYMBOL_INDEX (Qns_transparent_titlebar)},
 +  {"ns-background-blur",	SYMBOL_INDEX (Qns_background_blur)},
-+  {"ns-alpha-elements",	SYMBOL_INDEX (Qns_alpha_elements)},
++  {"ns-alpha-elements",		SYMBOL_INDEX (Qns_alpha_elements)},
  #endif
  };
  
-@@ -7134,6 +7137,8 @@ syms_of_frame (void)
+@@ -7318,6 +7321,8 @@ syms_of_frame (void)
  #ifdef NS_IMPL_COCOA
    DEFSYM (Qns_appearance, "ns-appearance");
    DEFSYM (Qns_transparent_titlebar, "ns-transparent-titlebar");
@@ -29,10 +29,10 @@ index 1594578c06d..9f95da7f0d8 100644
  
    DEFSYM (Qalpha, "alpha");
 diff --git a/src/frame.h b/src/frame.h
-index 9db68775bf6..c3309300c2f 100644
+index 091b112..f918d1f 100644
 --- a/src/frame.h
 +++ b/src/frame.h
-@@ -726,6 +726,7 @@ struct frame
+@@ -736,6 +736,7 @@ struct frame
    /* NSAppearance theme used on this frame.  */
    enum ns_appearance_type ns_appearance;
    bool_bf ns_transparent_titlebar;
@@ -40,7 +40,7 @@ index 9db68775bf6..c3309300c2f 100644
  #endif
  
  #ifdef HAVE_TEXT_CONVERSION
-@@ -1247,6 +1248,7 @@ FRAME_PARENT_FRAME (struct frame *f)
+@@ -1257,6 +1258,7 @@ FRAME_PARENT_FRAME (struct frame *f)
  #ifdef NS_IMPL_COCOA
  #define FRAME_NS_APPEARANCE(f) ((f)->ns_appearance)
  #define FRAME_NS_TRANSPARENT_TITLEBAR(f) ((f)->ns_transparent_titlebar)
@@ -49,10 +49,10 @@ index 9db68775bf6..c3309300c2f 100644
  #else /* not HAVE_WINDOW_SYSTEM */
  #define FRAME_OVERRIDE_REDIRECT(f) ((void) (f), 0)
 diff --git a/src/macfont.m b/src/macfont.m
-index 2a0b9aa2554..87f173d9f27 100644
+index 84e3e0e..6fb9912 100644
 --- a/src/macfont.m
 +++ b/src/macfont.m
-@@ -2994,9 +2994,23 @@ So we use CTFontDescriptorCreateMatchingFontDescriptor (no
+@@ -2994,9 +2994,17 @@ So we use CTFontDescriptorCreateMatchingFontDescriptor (no
              CG_SET_FILL_COLOR_WITH_FACE_FOREGROUND (context, face);
            else
              CG_SET_FILL_COLOR_WITH_FRAME_CURSOR (context, f);
@@ -62,14 +62,8 @@ index 2a0b9aa2554..87f173d9f27 100644
        else
 -        CG_SET_FILL_COLOR_WITH_FACE_BACKGROUND (context, face);
 +        {
-+          CGFloat alpha = 1.0;
-+          if (face == FRAME_DEFAULT_FACE (f))
-+            {
-+              if (ns_alpha_element_enabled (f, Qns_alpha_default))
-+                alpha = f->alpha_background;
-+            }
-+          else if (ns_alpha_element_enabled (f, Qns_alpha_glyphs))
-+            alpha = f->alpha_background;
++          CGFloat alpha = ns_alpha_for_pixel (f, Qns_alpha_glyphs,
++                                              NS_FACE_BACKGROUND (face));
 +          CGContextSetAlpha (context, alpha);
 +          CG_SET_FILL_COLOR_WITH_FACE_BACKGROUND (context, face);
 +        }
@@ -77,7 +71,7 @@ index 2a0b9aa2554..87f173d9f27 100644
        CGContextFillRects (context, &background_rect, 1);
      }
  
-@@ -3005,6 +3019,7 @@ So we use CTFontDescriptorCreateMatchingFontDescriptor (no
+@@ -3005,6 +3013,7 @@ So we use CTFontDescriptorCreateMatchingFontDescriptor (no
        CGAffineTransform atfm;
  
        CGContextScaleCTM (context, 1, -1);
@@ -86,7 +80,7 @@ index 2a0b9aa2554..87f173d9f27 100644
          {
            if (face && (NS_FACE_BACKGROUND (face)
 diff --git a/src/nsfns.m b/src/nsfns.m
-index 5a2d5641938..e138b5deb1f 100644
+index 148bbc7..f0f40ca 100644
 --- a/src/nsfns.m
 +++ b/src/nsfns.m
 @@ -295,7 +295,7 @@ Turn the input menu (an NSMenu) into a lisp list for tracking on lisp side.
@@ -192,7 +186,7 @@ index 5a2d5641938..e138b5deb1f 100644
  #endif
  };
  
-@@ -1414,6 +1457,11 @@ Turn the input menu (an NSMenu) into a lisp list for tracking on lisp side.
+@@ -1416,6 +1459,11 @@ Turn the input menu (an NSMenu) into a lisp list for tracking on lisp side.
    FRAME_NS_TRANSPARENT_TITLEBAR (f) = !NILP (tem) && !EQ (tem, Qunbound);
    store_frame_param (f, Qns_transparent_titlebar,
                       FRAME_NS_TRANSPARENT_TITLEBAR (f) ? Qt : Qnil);
@@ -205,10 +199,10 @@ index 5a2d5641938..e138b5deb1f 100644
  
    parent_frame = gui_display_get_arg (dpyinfo, parms, Qparent_frame, NULL, NULL,
 diff --git a/src/nsterm.h b/src/nsterm.h
-index d9d16ffabd3..cd0cba23a12 100644
+index b21dd51..72858ad 100644
 --- a/src/nsterm.h
 +++ b/src/nsterm.h
-@@ -1242,6 +1242,10 @@ extern void ns_set_appearance (struct frame *f, Lisp_Object new_value,
+@@ -1242,6 +1242,12 @@ extern void ns_set_appearance (struct frame *f, Lisp_Object new_value,
  extern void ns_set_transparent_titlebar (struct frame *f,
                                           Lisp_Object new_value,
                                           Lisp_Object old_value);
@@ -216,11 +210,13 @@ index d9d16ffabd3..cd0cba23a12 100644
 +                                    Lisp_Object old_value);
 +extern void ns_update_background_blur (struct frame *f);
 +extern bool ns_alpha_element_enabled (struct frame *f, Lisp_Object element);
++extern double ns_alpha_for_pixel (struct frame *f, Lisp_Object element,
++                                  unsigned long pixel);
  #endif
  extern int ns_select (int nfds, fd_set *readfds, fd_set *writefds,
  		      fd_set *exceptfds, struct timespec *timeout,
 diff --git a/src/nsterm.m b/src/nsterm.m
-index 9468832b6d5..62c492660f0 100644
+index a5273e9..b709819 100644
 --- a/src/nsterm.m
 +++ b/src/nsterm.m
 @@ -31,6 +31,7 @@ Updated by Christian Limpach (chris@nice.ch)
@@ -231,7 +227,7 @@ index 9468832b6d5..62c492660f0 100644
  #include <math.h>
  #include <pthread.h>
  #include <sys/types.h>
-@@ -71,12 +72,16 @@ Updated by Christian Limpach (chris@nice.ch)
+@@ -71,6 +72,10 @@ Updated by Christian Limpach (chris@nice.ch)
  #include "macfont.h"
  #include <Carbon/Carbon.h>
  #include <IOSurface/IOSurface.h>
@@ -242,13 +238,7 @@ index 9468832b6d5..62c492660f0 100644
  /* ApplicationServices provides the macOS accessibility Zoom API
     UAZoomEnabled and UAZoomChangeFocus (UniversalAccess framework).
     Carbon.h already pulls in ApplicationServices on most SDK versions,
-    but the explicit import makes the dependency visible and guards
-    against SDK changes.  */
- #import <ApplicationServices/ApplicationServices.h>
- #endif
-
- static EmacsMenu *dockMenu;
-@@ -1536,6 +1541,9 @@ -(void)remove
+@@ -1671,6 +1676,9 @@ -(void)remove
            ns_set_offset(f, f->left_pos, f->top_pos, 0);
          }
      }
@@ -258,7 +248,7 @@ index 9468832b6d5..62c492660f0 100644
  }
  
  
-@@ -2028,6 +2036,76 @@ Hide the window (X11 semantics)
+@@ -2163,8 +2171,81 @@ Hide the window (X11 semantics)
      }
  #endif /* MAC_OS_X_VERSION_MAX_ALLOWED >= 101000 */
  }
@@ -334,84 +324,68 @@ index 9468832b6d5..62c492660f0 100644
 +}
  #endif /* NS_IMPL_COCOA */
  
++static NSColor *ns_alpha_color_for_pixel (struct frame *f, Lisp_Object element,
++                                          unsigned long pixel);
++
  static void
-@@ -2673,8 +2751,14 @@ Hide the window (X11 semantics)
+ ns_fullscreen_hook (struct frame *f)
+ {
+@@ -2808,8 +2889,11 @@ Hide the window (X11 semantics)
  
    block_input ();
    ns_focus (f, &r, 1);
 -  [[NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND
 -			    (FACE_FROM_ID (f, DEFAULT_FACE_ID))] set];
 +  {
-+    NSColor *color =
-+      [NSColor colorWithUnsignedLong:
-+                 NS_FACE_BACKGROUND (FACE_FROM_ID (f, DEFAULT_FACE_ID))];
-+    if (ns_alpha_element_enabled (f, Qns_alpha_default))
-+      color = [color colorWithAlphaComponent: f->alpha_background];
-+    [color set];
++    unsigned long bg =
++      NS_FACE_BACKGROUND (FACE_FROM_ID (f, DEFAULT_FACE_ID));
++    [ns_alpha_color_for_pixel (f, Qns_alpha_default, bg) set];
 +  }
    NSRectFill (r);
    ns_unfocus (f);
  
-@@ -2702,7 +2786,13 @@ Hide the window (X11 semantics)
+@@ -2837,7 +2921,8 @@ Hide the window (X11 semantics)
  
    r = NSIntersectionRect (r, [view frame]);
    ns_focus (f, &r, 1);
 -  [[NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)] set];
-+  {
-+    NSColor *color =
-+      [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)];
-+    if (ns_alpha_element_enabled (f, Qns_alpha_default))
-+      color = [color colorWithAlphaComponent: f->alpha_background];
-+    [color set];
-+  }
++  [ns_alpha_color_for_pixel (f, Qns_alpha_default, NS_FACE_BACKGROUND (face))
++    set];
  
    NSRectFill (r);
  
-@@ -2806,7 +2896,13 @@ Hide the window (X11 semantics)
+@@ -2941,7 +3026,9 @@ Hide the window (X11 semantics)
          return;
  
        ns_focus (f, NULL, 1);
 -      [[NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)] set];
-+      {
-+	NSColor *color =
-+	  [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)];
-+	if (ns_alpha_element_enabled (f, Qns_alpha_fringe))
-+	  color = [color colorWithAlphaComponent: f->alpha_background];
-+	[color set];
-+      }
++      [ns_alpha_color_for_pixel (f, Qns_alpha_fringe,
++                                 NS_FACE_BACKGROUND (face))
++        set];
        NSRectFill (NSMakeRect (0, margin, width, border));
        NSRectFill (NSMakeRect (0, 0, border, height));
        NSRectFill (NSMakeRect (0, margin, width, border));
-@@ -2858,7 +2954,13 @@ Hide the window (X11 semantics)
+@@ -2993,7 +3080,9 @@ Hide the window (X11 semantics)
            NSRect r = NSMakeRect (0, y, FRAME_PIXEL_WIDTH (f), height);
            ns_focus (f, &r, 1);
  
 -          [[NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)] set];
-+          {
-+	    NSColor *color =
-+	      [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)];
-+	    if (ns_alpha_element_enabled (f, Qns_alpha_fringe))
-+	      color = [color colorWithAlphaComponent: f->alpha_background];
-+	    [color set];
-+          }
++          [ns_alpha_color_for_pixel (f, Qns_alpha_fringe,
++                                     NS_FACE_BACKGROUND (face))
++            set];
            NSRectFill (NSMakeRect (0, y, width, height));
            NSRectFill (NSMakeRect (FRAME_PIXEL_WIDTH (f) - width,
                                    y, width, height));
-@@ -3109,7 +3211,12 @@ Hide the window (X11 semantics)
+@@ -3244,7 +3333,7 @@ Hide the window (X11 semantics)
      {
        NSTRACE_RECT ("clearRect", bmpRect);
  
 -      [[NSColor colorWithUnsignedLong:face->background] set];
-+      {
-+	NSColor *color = [NSColor colorWithUnsignedLong:face->background];
-+	if (ns_alpha_element_enabled (f, Qns_alpha_fringe))
-+	  color = [color colorWithAlphaComponent: f->alpha_background];
-+	[color set];
-+      }
++      [ns_alpha_color_for_pixel (f, Qns_alpha_fringe, face->background) set];
        NSRectFill (bmpRect);
      }
  
-@@ -3140,6 +3247,8 @@ Hide the window (X11 semantics)
+@@ -3275,6 +3364,8 @@ Hide the window (X11 semantics)
        else
          bm_color = f->output_data.ns->cursor_color;
  
@@ -420,7 +394,7 @@ index 9468832b6d5..62c492660f0 100644
        [bm_color set];
        [bmp fill];
  
-@@ -3686,6 +3795,30 @@ larger if there are taller display elements (e.g., characters
+@@ -3831,6 +3922,67 @@ larger if there are taller display elements (e.g., characters
      }
  }
  
@@ -448,10 +422,47 @@ index 9468832b6d5..62c492660f0 100644
 +  return false;
 +}
 +
++/* Return the alpha for drawing PIXEL as a background of ELEMENT on F.
++
++   The NSWindow background already paints the frame background color
++   with `alpha-background' behind the non-opaque view; that layer is
++   what shows through a transparent title bar.  Painting the same color
++   translucently again in the view would compound the opacity, making
++   the frame body more opaque than the title bar.  So areas in the frame
++   background color are cleared (alpha 0) and only the window background
++   shows, regardless of which face they belong to.  */
++
++double
++ns_alpha_for_pixel (struct frame *f, Lisp_Object element,
++                    unsigned long pixel)
++{
++  if (f->alpha_background >= 1.0)
++    return 1.0;
++
++  if ((pixel & 0xffffff) == (FRAME_BACKGROUND_PIXEL (f) & 0xffffff))
++    return ns_alpha_element_enabled (f, Qns_alpha_default) ? 0.0 : 1.0;
++
++  return (ns_alpha_element_enabled (f, element)
++          ? f->alpha_background : 1.0);
++}
++
++/* Return an NSColor for PIXEL adjusted by `ns_alpha_for_pixel' for
++   ELEMENT on F.  */
++
++static NSColor *
++ns_alpha_color_for_pixel (struct frame *f, Lisp_Object element,
++                          unsigned long pixel)
++{
++  NSColor *color = [NSColor colorWithUnsignedLong: pixel];
++  double alpha = ns_alpha_for_pixel (f, element, pixel);
++
++  return alpha < 1.0 ? [color colorWithAlphaComponent: alpha] : color;
++}
++
  /* Set up colors for the relief lines around glyph string S.  */
  
  static void
-@@ -3705,6 +3838,10 @@ larger if there are taller display elements (e.g., characters
+@@ -3850,6 +4002,10 @@ larger if there are taller display elements (e.g., characters
    if (color == nil)
      color = [NSColor grayColor];
  
@@ -462,7 +473,7 @@ index 9468832b6d5..62c492660f0 100644
    if (color != di->relief_background_color)
      {
        [di->relief_background_color release];
-@@ -3924,8 +4061,11 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4069,8 +4225,11 @@ Function modeled after x_draw_glyph_string_box ().
    /* TODO: Sometimes box_color is 0 and this seems wrong; should investigate.  */
    if (s->face->box == FACE_SIMPLE_BOX && s->face->box_color)
      {
@@ -475,22 +486,17 @@ index 9468832b6d5..62c492660f0 100644
                     left_p, right_p);
      }
    else
-@@ -3958,7 +4098,13 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4103,7 +4262,8 @@ Function modeled after x_draw_glyph_string_box ().
  #ifdef NS_IMPL_COCOA
  	  /* On cocoa emacs the stipple is stored as a mask CGImage.
  	     First we want to clear the background with the bg color.  */
 -	  [[NSColor colorWithUnsignedLong:face->background] set];
-+	  {
-+	    NSColor *color =
-+	      [NSColor colorWithUnsignedLong:face->background];
-+	    if (ns_alpha_element_enabled (s->f, Qns_alpha_stipple))
-+	      color = [color colorWithAlphaComponent: s->f->alpha_background];
-+	    [color set];
-+	  }
++	  [ns_alpha_color_for_pixel (s->f, Qns_alpha_stipple, face->background)
++	    set];
  	  r = NSMakeRect (s->x, s->y + box_line_width,
  			  s->background_width,
  			  s->height - 2 * box_line_width);
-@@ -4002,9 +4148,15 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4147,9 +4307,22 @@ Function modeled after x_draw_glyph_string_box ().
  	       || force_p)
  	{
  	  if (s->hl != DRAW_CURSOR)
@@ -498,101 +504,74 @@ index 9468832b6d5..62c492660f0 100644
 -	      ? [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)]
 -	      : FRAME_BACKGROUND_COLOR (s->f)) set];
 +	    {
-+	      NSColor *color =
-+		(NS_FACE_BACKGROUND (face) != 0
-+		 ? [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)]
-+		 : FRAME_BACKGROUND_COLOR (s->f));
-+	      if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+		color = [color colorWithAlphaComponent: s->f->alpha_background];
++	      NSColor *color;
++	      if (NS_FACE_BACKGROUND (face) != 0)
++		color = ns_alpha_color_for_pixel (s->f, Qns_alpha_glyphs,
++						  NS_FACE_BACKGROUND (face));
++	      else
++		{
++		  double alpha =
++		    ns_alpha_for_pixel (s->f, Qns_alpha_glyphs,
++					FRAME_BACKGROUND_PIXEL (s->f));
++		  color = FRAME_BACKGROUND_COLOR (s->f);
++		  if (alpha < 1.0)
++		    color = [color colorWithAlphaComponent: alpha];
++		}
 +	      [color set];
 +	    }
  	  else if (face && (NS_FACE_BACKGROUND (face)
  			    == [(NSColor *) FRAME_CURSOR_COLOR (s->f)
  					    unsignedLong]))
-@@ -4144,7 +4296,13 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4289,7 +4462,8 @@ Function modeled after x_draw_glyph_string_box ().
       otherwise, since we composite the image under NS (instead of mucking
       with its background color), we must clear just the image area.  */
  
 -  [[NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)] set];
-+  {
-+    NSColor *color =
-+      [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND (face)];
-+    if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+      color = [color colorWithAlphaComponent: s->f->alpha_background];
-+    [color set];
-+  }
++  [ns_alpha_color_for_pixel (s->f, Qns_alpha_glyphs, NS_FACE_BACKGROUND (face))
++    set];
  
    if (bg_height > s->slice.height || s->img->hmargin || s->img->vmargin
        || s->img->mask || s->img->pixmap == 0 || s->width != s->background_width)
-@@ -4215,6 +4373,8 @@ Function modeled after x_draw_glyph_string_box ().
-     {
-       [FRAME_CURSOR_COLOR (s->f) set];
-       tdCol = [NSColor colorWithUnsignedLong: NS_FACE_BACKGROUND (face)];
-+      if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+        tdCol = [tdCol colorWithAlphaComponent: s->f->alpha_background];
-     }
-   else
-     tdCol = [NSColor colorWithUnsignedLong: NS_FACE_FOREGROUND (face)];
-@@ -4307,10 +4467,24 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4452,10 +4626,14 @@ Function modeled after x_draw_glyph_string_box ().
  		face = FACE_FROM_ID (s->f, MOUSE_FACE_ID);
  	      prepare_face_for_display (s->f, face);
  
 -	      [[NSColor colorWithUnsignedLong: face->background] set];
-+	      {
-+		NSColor *color =
-+		  [NSColor colorWithUnsignedLong: face->background];
-+		if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+		  color = [color colorWithAlphaComponent:
-+				 s->f->alpha_background];
-+		[color set];
-+	      }
++	      [ns_alpha_color_for_pixel (s->f, Qns_alpha_glyphs,
++					 face->background)
++		set];
  	    }
  	  else
 -	    [[NSColor colorWithUnsignedLong: s->face->background] set];
-+	    {
-+	      NSColor *color =
-+		[NSColor colorWithUnsignedLong: s->face->background];
-+	      if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+		color = [color colorWithAlphaComponent:
-+			       s->f->alpha_background];
-+	      [color set];
-+	    }
++	    [ns_alpha_color_for_pixel (s->f, Qns_alpha_glyphs,
++				       s->face->background)
++	      set];
  	  NSRectFill (NSMakeRect (x, y, w, h));
  	}
      }
-@@ -4344,7 +4518,14 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4489,7 +4667,9 @@ Function modeled after x_draw_glyph_string_box ().
  	      /* On cocoa emacs the stipple is stored as a mask CGImage.
  		 First we want to clear the background with the bg
  		 color.  */
 -	      [[NSColor colorWithUnsignedLong:s->face->background] set];
-+	      {
-+		NSColor *color =
-+		  [NSColor colorWithUnsignedLong:s->face->background];
-+		if (ns_alpha_element_enabled (s->f, Qns_alpha_stipple))
-+		  color = [color colorWithAlphaComponent:
-+				 s->f->alpha_background];
-+		[color set];
-+	      }
++	      [ns_alpha_color_for_pixel (s->f, Qns_alpha_stipple,
++					 s->face->background)
++		set];
  	      NSRectFill (NSMakeRect (x, s->y, background_width, s->height));
  
  	      /* This part could possibly be improved, the author is
-@@ -4372,7 +4553,14 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4517,7 +4697,9 @@ Function modeled after x_draw_glyph_string_box ().
  #endif /* NS_IMPL_COCOA */
  	    }
  	  else
 -	    [[NSColor colorWithUnsignedLong: s->face->background] set];
-+	    {
-+	      NSColor *color =
-+		[NSColor colorWithUnsignedLong: s->face->background];
-+	      if (ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
-+		color = [color colorWithAlphaComponent:
-+			       s->f->alpha_background];
-+	      [color set];
-+	    }
++	    [ns_alpha_color_for_pixel (s->f, Qns_alpha_glyphs,
++				       s->face->background)
++	      set];
  
  	  NSRectFill (NSMakeRect (x, s->y, background_width, s->height));
  	}
-@@ -8860,8 +9048,9 @@ - (void)toggleFullScreen: (id)sender
+@@ -9075,8 +9257,9 @@ - (void)toggleFullScreen: (id)sender
          }
  
        [w setContentView:[fw contentView]];
@@ -604,7 +583,7 @@ index 9468832b6d5..62c492660f0 100644
          [w setOpaque: NO];
  
        f->border_width = [w borderWidth];
-@@ -9598,10 +9787,14 @@ - (instancetype) initWithEmacsFrame: (struct frame *) f
+@@ -9814,10 +9997,14 @@ - (instancetype) initWithEmacsFrame: (struct frame *) f
        f->border_width = [self borderWidth];
  
        col = [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND
@@ -622,7 +601,7 @@ index 9468832b6d5..62c492660f0 100644
  
        /* toolbar support */
        [self createToolbar:f];
-@@ -11315,6 +11508,16 @@ Convert an X font name (XLFD) to an NS font name.
+@@ -11530,6 +11717,16 @@ Convert an X font name (XLFD) to an NS font name.
    DEFSYM (Qns_drag_operation_link, "ns-drag-operation-link");
    DEFSYM (Qns_drag_operation_generic, "ns-drag-operation-generic");
    DEFSYM (Qns_handle_drag_motion, "ns-handle-drag-motion");
