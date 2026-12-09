@@ -1,7 +1,7 @@
 cask "emacs-plus-app@master" do
   # Version format: <emacs-version>-<build-number>
   # Build number corresponds to GitHub Actions run number
-  version "32.0.50-432"
+  version "32.0.50-433"
 
   # Base URL for release assets (lane releases: cask-master-<build>)
   base_url = "https://github.com/d12frosted/homebrew-emacs-plus/releases/download/cask-master-#{version.sub(/^[\d.]+-/, "")}"
@@ -12,10 +12,10 @@ cask "emacs-plus-app@master" do
   # check, which broke tapping (#1005). `depends_on arch:` below is what
   # refuses the install on Intel.
   if MacOS.version >= :tahoe # macOS 26
-    sha256 "25136d3785e8a402d18c66e51127a94c1cdb657ca999cbf88a69bd1120b90775"
+    sha256 "5ddf7411063ce4fb622e1c191676fcb2a8a4a3b4f3155ff9d145308e484a566a"
     url "#{base_url}/emacs-plus-#{emacs_ver}-arm64-26.zip"
   else # macOS 15 (Sequoia)
-    sha256 "88ea085cf82b10d2c99de9acb324ef64fe54694a5dfec7be58ac4ad32bd89736"
+    sha256 "118495fe4532eafa515ec30515a2a2987475f2b35dee2121b11e021634492f75"
     url "#{base_url}/emacs-plus-#{emacs_ver}-arm64-15.zip"
   end
 
