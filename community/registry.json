@@ -24,6 +24,9 @@
     },
     "xwidget-transparent": {
       "directory": "patches/xwidget-transparent"
+    },
+    "ns-contextual-composition": {
+      "directory": "patches/ns-contextual-composition"
     }
   },
   "icons": {

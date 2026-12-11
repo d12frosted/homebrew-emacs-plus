@@ -1,0 +1,480 @@
+--- a/src/composite.c
++++ b/src/composite.c
+@@ -635,24 +635,60 @@
+ 
+ /* Lisp glyph-string handlers.  */
+ 
+-/* Hash table for automatic composition.  The key is a header of a
+-   lgstring (Lispy glyph-string), and the value is a body of a
+-   lgstring.  */
++/* Hash table for automatic composition.  Keys are [fingerprint header],
++   and values are lgstrings (Lispy glyph-strings).  The fingerprint includes
++   the text; the header retains the font and characters for equal
++   comparison.  Contextual entries add core offsets and direction to the key.
++   Standard Lisp objects preserve portable dump support.  */
+ 
+ static Lisp_Object gstring_hash_table;
++static Lisp_Object gstring_lookup_key;
++static Lisp_Object contextual_lookup_key;
++
++/* General vector hashing examines only a short prefix.  Include every
++   character of ordinary runs so identifiers with common prefixes distribute
++   across the cache.  Equality still compares the complete original header.
++   Unsigned arithmetic deliberately wraps, as in a polynomial string hash.  */
++static Lisp_Object
++composition_gstring_fingerprint (Lisp_Object header)
++{
++  ptrdiff_t len = ASIZE (header) - 1;
++  uint32_t hash = len;
++  if (len <= 256)
++    for (ptrdiff_t i = 1; i <= len; i++)
++      hash = 31 * hash + XFIXNAT (AREF (header, i));
++  else
++    /* Bound hashing work, including both ends and samples throughout a long
++       run.  Full header equality still resolves any sampling collisions.
++       Divide first so the position calculation cannot overflow.  */
++    for (ptrdiff_t i = 0; i < 64; i++)
++      {
++        ptrdiff_t pos = 1 + ((len - 1) / 63) * i
++                         + (((len - 1) % 63) * i) / 63;
++        hash = 31 * hash + XFIXNAT (AREF (header, pos));
++      }
++  return make_fixnum (hash & INTMASK);
++}
+ 
+ Lisp_Object
+ composition_gstring_lookup_cache (Lisp_Object header)
+ {
+-  return Fgethash (header, gstring_hash_table, Qnil);
+-}
+-
+-Lisp_Object
+-composition_gstring_put_cache (Lisp_Object gstring, ptrdiff_t len)
++  /* The scratch key is never inserted into the table.  Built-in equal
++     comparison invokes no Lisp and cannot recursively overwrite it.  */
++  ASET (gstring_lookup_key, 0, composition_gstring_fingerprint (header));
++  ASET (gstring_lookup_key, 1, header);
++  Lisp_Object value = Fgethash (gstring_lookup_key, gstring_hash_table, Qnil);
++  ASET (gstring_lookup_key, 1, Qnil);
++  return value;
++}
++
++static Lisp_Object
++composition_gstring_put_cache_key (Lisp_Object gstring, ptrdiff_t len,
++                                  Lisp_Object key)
+ {
+   struct Lisp_Hash_Table *h = XHASH_TABLE (gstring_hash_table);
+   Lisp_Object header = LGSTRING_HEADER (gstring);
+-  EMACS_UINT hash = hash_from_key (h, header);
++
+   if (len < 0)
+     {
+       ptrdiff_t glyph_len = LGSTRING_GLYPH_LEN (gstring);
+@@ -665,9 +701,21 @@
+   LGSTRING_SET_HEADER (copy, Fcopy_sequence (header));
+   for (ptrdiff_t i = 0; i < len; i++)
+     LGSTRING_SET_GLYPH (copy, i, Fcopy_sequence (LGSTRING_GLYPH (gstring, i)));
+-  ptrdiff_t id = hash_put (h, LGSTRING_HEADER (copy), copy, hash);
++  if (NILP (key))
++    {
++      key = make_nil_vector (2);
++      ASET (key, 0, composition_gstring_fingerprint (LGSTRING_HEADER (copy)));
++      ASET (key, 1, LGSTRING_HEADER (copy));
++    }
++  ptrdiff_t id = hash_put (h, key, copy, hash_from_key (h, key));
+   LGSTRING_SET_ID (copy, make_fixnum (id));
+   return copy;
++}
++
++Lisp_Object
++composition_gstring_put_cache (Lisp_Object gstring, ptrdiff_t len)
++{
++  return composition_gstring_put_cache_key (gstring, len, Qnil);
+ }
+ 
+ Lisp_Object
+@@ -849,7 +897,7 @@
+   if (len == 0)
+     error ("Attempt to shape zero-length text");
+   eassume (0 < len);
+-  Lisp_Object header = (len <= 8
++  Lisp_Object header = (len <= ASIZE (gstring_work_headers)
+ 			? AREF (gstring_work_headers, len - 1)
+ 			: make_uninit_vector (len + 1));
+ 
+@@ -919,6 +967,64 @@
+ }
+ 
+ 
++/* Trim only complete clusters.  Never draw a piece of a ligature that also
++   represents context outside the core.  A nil result asks for core-only
++   shaping instead.  The source and its cached glyph vectors remain immutable. */
++static Lisp_Object
++contextual_trim_gstring (Lisp_Object source, ptrdiff_t lo, ptrdiff_t hi)
++{
++  if (!composition_gstring_p (source))
++    return Qnil;
++  ptrdiff_t count = 0, covered = lo;
++  for (ptrdiff_t i = 0; i < LGSTRING_GLYPH_LEN (source); i++)
++    {
++      Lisp_Object g = LGSTRING_GLYPH (source, i);
++      if (NILP (g)) break;
++      ptrdiff_t from = LGLYPH_FROM (g), to = LGLYPH_TO (g);
++      if (from < hi && to >= lo)
++        {
++          if (from < lo || to >= hi || from > covered)
++            return Qnil;
++          covered = max (covered, to + 1);
++          count++;
++        }
++    }
++  if (covered != hi || !count) return Qnil;
++  Lisp_Object result = make_nil_vector (count + 2);
++  Lisp_Object header = make_nil_vector (hi - lo + 1);
++  ASET (header, 0, LGSTRING_FONT (source));
++  for (ptrdiff_t i = lo; i < hi; i++)
++    ASET (header, i - lo + 1, LGSTRING_CHAR (source, i));
++  LGSTRING_SET_HEADER (result, header);
++  count = 0;
++  for (ptrdiff_t i = 0; i < LGSTRING_GLYPH_LEN (source); i++)
++    {
++      Lisp_Object g = LGSTRING_GLYPH (source, i);
++      if (NILP (g)) break;
++      if (LGLYPH_FROM (g) >= lo && LGLYPH_TO (g) < hi)
++        {
++          Lisp_Object copy = Fcopy_sequence (g);
++          LGLYPH_SET_FROM (copy, LGLYPH_FROM (g) - lo);
++          LGLYPH_SET_TO (copy, LGLYPH_TO (g) - lo);
++          LGSTRING_SET_GLYPH (result, count++, copy);
++        }
++    }
++  return result;
++}
++
++/* Context is deliberately limited to printable ASCII in the same display
++   property interval and font.  Spaces are context only, preserving normal
++   word wrapping.  Never cross narrowing, strings, newlines or fallback fonts. */
++static bool
++contextual_ascii_at (ptrdiff_t pos, Lisp_Object string, Lisp_Object font)
++{
++  int c = (NILP (string) ? FETCH_BYTE (CHAR_TO_BYTE (pos))
++           : SREF (string, string_char_to_byte (string, pos)));
++  return c >= 32 && c <= 126
++    && XFONT_OBJECT (font)->driver->encode_char (XFONT_OBJECT (font), c)
++       != FONT_INVALID_CODE;
++}
++
+ /* Try to compose the characters at CHARPOS according to composition
+    rule RULE ([PATTERN PREV-CHARS FUNC]).  LIMIT limits the characters
+    to compose.  STRING, if not nil, is a target string.  WIN is a
+@@ -938,8 +1044,40 @@
+   ptrdiff_t pt = PT, pt_byte = PT_BYTE;
+   Lisp_Object re, font_object, lgstring;
+   ptrdiff_t len;
+-
+-  record_unwind_save_match_data ();
++  bool match_data_saved = false;
++  ptrdiff_t input_limit = limit, context = 0;
++
++  /* Bound contextual runs before matching and consulting the glyph cache.
++     Font coverage alone does not account for changes in display properties.  */
++  if (EQ (AREF (rule, 2), Qns_contextual_composition__shape))
++    {
++      /* Apply the size limit before property scanning, regexp matching,
++         font coverage checks, header allocation, and shaping.  Keep a hard
++         ceiling even if Lisp sets an invalid or excessively large value.  */
++      EMACS_INT max_run = (FIXNUMP (Vns_contextual_composition_max_run)
++                          && XFIXNUM (Vns_contextual_composition_max_run) > 0
++                          ? min (XFIXNUM (Vns_contextual_composition_max_run),
++                                 4096)
++                          : 256);
++      /* Do not guess the resolved bidi level of neutral context.  In
++         auto-direction and R2L paragraphs keep the core-only path. */
++      bool context_direction_ok =
++        NILP (BVAR (current_buffer, bidi_display_reordering))
++        || EQ (BVAR (current_buffer, bidi_paragraph_direction), Qleft_to_right);
++      if (context_direction_ok && FIXNUMP (Vns_contextual_composition_context)
++          && XFIXNUM (Vns_contextual_composition_context) > 0)
++        context = min (2, min (XFIXNUM (Vns_contextual_composition_context),
++                              (max_run - 1) / 2));
++      if (limit - charpos > max_run - 2 * context)
++        limit = charpos + max_run - 2 * context;
++      Lisp_Object end = (NILP (string)
++                         ? Fnext_char_property_change (pos, make_fixnum (limit))
++                         : Fnext_property_change (pos, string,
++                                                  make_fixnum (limit)));
++      limit = XFIXNUM (end);
++    }
++
++  /* fast_looking_at does not modify match data.  */
+   re = AREF (rule, 0);
+   if (NILP (re))
+     len = 1;
+@@ -961,6 +1099,20 @@
+   struct frame *f = XFRAME (font_object);
+   if (FRAME_WINDOW_P (f))
+     {
++      /* For our ASCII-leading contextual runs with an already realized
++         face, font_range uses the existing ASCII font and only checks glyph
++         coverage.  Keep the conservative snapshot on other font paths.  */
++      if (!(EQ (AREF (rule, 2), Qns_contextual_composition__shape)
++            && face
++            && !EQ (CHAR_TABLE_REF (Vchar_script_table, ch), Qemoji)
++            && NILP (Fmemq (make_fixnum (ch),
++                            Vauto_composition_emoji_eligible_codepoints))
++            && ASCII_CHAR_P (NILP (string) ? FETCH_BYTE (bytepos)
++                             : SREF (string, bytepos))))
++        {
++          record_unwind_save_match_data ();
++          match_data_saved = true;
++        }
+       font_object = font_range (charpos, bytepos, &to, win, face, string, ch);
+       if (! FONT_OBJECT_P (font_object)
+ 	  || (! NILP (re)
+@@ -969,10 +1121,89 @@
+ 	return unbind_to (count, Qnil);
+     }
+ #endif
++  if (context && FONT_OBJECT_P (font_object)
++      && !EQ (direction, QR2L))
++    {
++      ptrdiff_t start = charpos, end = to;
++      ptrdiff_t floor = NILP (string) ? BEGV : 0;
++      /* Test changes at the core boundary too: previous-property-change
++         alone would skip a change exactly at CHARPOS. */
++      while (start > max (floor, charpos - context)
++             && contextual_ascii_at (start - 1, string, font_object))
++        {
++          Lisp_Object boundary = (NILP (string)
++            ? Fnext_char_property_change (make_fixnum (start - 1),
++                                          make_fixnum (charpos + 1))
++            : Fnext_property_change (make_fixnum (start - 1), string,
++                                     make_fixnum (charpos + 1)));
++          if (XFIXNUM (boundary) <= charpos) break;
++          start--;
++        }
++      ptrdiff_t right_limit = min (input_limit, to + context);
++      Lisp_Object boundary = (NILP (string)
++        ? Fnext_char_property_change (pos, make_fixnum (right_limit))
++        : Fnext_property_change (pos, string, make_fixnum (right_limit)));
++      right_limit = XFIXNUM (boundary);
++      while (end < right_limit
++             && contextual_ascii_at (end, string, font_object))
++        end++;
++      if (start != charpos || end != to)
++        {
++          ptrdiff_t start_byte = NILP (string) ? CHAR_TO_BYTE (start)
++            : string_char_to_byte (string, start);
++          Lisp_Object header = fill_gstring_header (start, start_byte, end,
++                                                    font_object, string);
++          ASET (contextual_lookup_key, 0, composition_gstring_fingerprint (header));
++          ASET (contextual_lookup_key, 1, header);
++          ASET (contextual_lookup_key, 2, make_fixnum (charpos - start));
++          ASET (contextual_lookup_key, 3, make_fixnum (to - start));
++          ASET (contextual_lookup_key, 4, direction);
++          Lisp_Object key = Qnil;
++          lgstring = Fgethash (contextual_lookup_key, gstring_hash_table, Qnil);
++          if (NILP (lgstring))
++            {
++              key = Fcopy_sequence (contextual_lookup_key);
++              ASET (key, 1, Fcopy_sequence (header));
++            }
++          ASET (contextual_lookup_key, 1, Qnil);
++          if (!NILP (lgstring)) return unbind_to (count, lgstring);
++          if (!match_data_saved) record_unwind_save_match_data ();
++          if (NILP (string))
++            record_unwind_protect (restore_point_unwind,
++                                  build_marker (current_buffer, pt, pt_byte));
++          lgstring = safe_calln (Vauto_composition_function, AREF (rule, 2),
++                                make_fixnum (start), make_fixnum (end),
++                                font_object, string, direction);
++          /* Failure is not a crossing cluster.  Do not retry a nil/error
++             result and produce a second redisplay error for the same span. */
++          if (!composition_gstring_p (lgstring))
++            return unbind_to (count, Qnil);
++          lgstring = contextual_trim_gstring (lgstring, charpos - start,
++                                              to - start);
++          if (NILP (lgstring))
++            /* Crossing cluster: use ordinary core shaping, without dropping
++               text or storing context-dependent glyphs under a core-only key. */
++            lgstring = safe_calln (Vauto_composition_function, AREF (rule, 2),
++                                  pos, make_fixnum (to), font_object, string,
++                                  direction);
++          if (composition_gstring_p (lgstring))
++            {
++              /* Lisp advice can recursively populate this exact key. */
++              Lisp_Object cached = Fgethash (key, gstring_hash_table, Qnil);
++              lgstring = NILP (cached)
++                ? composition_gstring_put_cache_key (lgstring, -1, key)
++                : cached;
++            }
++          return unbind_to (count, lgstring);
++        }
++    }
+   lgstring = Fcomposition_get_gstring (pos, make_fixnum (to), font_object,
+ 				       string);
+   if (NILP (LGSTRING_ID (lgstring)))
+     {
++      /* Lisp callbacks may search, edit buffers, or signal errors.  */
++      if (!match_data_saved)
++        record_unwind_save_match_data ();
+       /* Save point as marker before calling out to lisp.  */
+       if (NILP (string))
+ 	record_unwind_protect (restore_point_unwind,
+@@ -2189,6 +2420,8 @@
+   int i;
+ 
+   DEFSYM (Qcomposition, "composition");
++  DEFSYM (Qns_contextual_composition__shape, "ns-contextual-composition--shape");
++  Fprovide (intern_c_string ("ns-contextual-composition-boundaries"), Qnil);
+ 
+   /* Make a hash table for static composition.  */
+   /* We used to make the hash table weak so that unreferenced
+@@ -2203,10 +2436,17 @@
+   /* Make a hash table for glyph-string.  */
+   gstring_hash_table = CALLMANY (Fmake_hash_table, args);
+   staticpro (&gstring_hash_table);
++  gstring_lookup_key = make_nil_vector (2);
++  staticpro (&gstring_lookup_key);
++  contextual_lookup_key = make_nil_vector (5);
++  staticpro (&contextual_lookup_key);
+ 
+   staticpro (&gstring_work_headers);
+-  gstring_work_headers = make_nil_vector (8);
+-  for (i = 0; i < 8; i++)
++  /* Reuse bounded scratch headers for common identifier lengths.  Cache
++     insertion copies the header, so later lookups may safely overwrite it.
++     Longer runs still use a temporary allocation.  */
++  gstring_work_headers = make_nil_vector (64);
++  for (i = 0; i < ASIZE (gstring_work_headers); i++)
+     ASET (gstring_work_headers, i, make_nil_vector (i + 2));
+   staticpro (&gstring_work);
+   gstring_work = make_nil_vector (10);
+@@ -2261,6 +2501,26 @@
+ DIRECTION is the bidi directionality of the text to shape.  It could
+ be L2R or R2L, or nil if unknown.  */);
+   Vauto_composition_function = Qnil;
++
++  DEFVAR_LISP ("ns-contextual-composition-context",
++               Vns_contextual_composition_context,
++               doc: /* Neighbor characters used for contextual composition.
++Positive fixnums are capped at two on each side.  Other values disable it.
++Context stays inside the run limit, all text-property/overlay boundaries
++and ASCII font coverage.  It requires disabled bidi reordering or explicit
++left-to-right paragraph direction.  Crossing clusters fall back to core-only
++shaping; a failed shaper is not retried.  */);
++  Vns_contextual_composition_context = make_fixnum (2);
++
++  DEFVAR_LISP ("ns-contextual-composition-max-run",
++               Vns_contextual_composition_max_run,
++               doc: /* Maximum characters per contextual shaping attempt.
++This limit applies only to `ns-contextual-composition--shape' rules.
++The default is 256.  Positive fixnums are capped at 4096; other values
++use 256.  Overlap context counts toward this limit.  Runs are split,
++so substitutions requiring more context can still differ at a boundary.
++This does not bound all redisplay scans or total glyph-cache memory.  */);
++  Vns_contextual_composition_max_run = make_fixnum (256);
+ 
+   DEFVAR_LISP ("composition-function-table", Vcomposition_function_table,
+ 	       doc: /* Char-table of functions for automatic character composition.
+--- a/lisp/term/ns-win.el
++++ b/lisp/term/ns-win.el
+@@ -942,6 +942,9 @@
+     (ns-begin-drag frame pasteboard action return-frame
+                    allow-current-frame follow-tooltip)))
+ 
++(autoload 'ns-contextual-composition-mode
++  "term/ns-contextual-composition" nil t)
++
+ (defun ns-handle-drag-motion (frame x y)
+   "Handle mouse movement on FRAME at X and Y during drag-and-drop.
+ This moves point to the current mouse position if
+--- /dev/null
++++ b/lisp/term/ns-contextual-composition.el
+@@ -0,0 +1,86 @@
++;;; ns-contextual-composition.el --- Contextual font shaping -*- lexical-binding: t; -*-
++;; SPDX-License-Identifier: GPL-3.0-or-later
++(require 'cl-lib)
++(require 'composite)
++(defgroup ns-contextual-composition nil "Contextual shaping on macOS." :group 'faces)
++(defcustom ns-contextual-composition-max-run 256
++  "Maximum characters per contextual shaping attempt (1 through 4096).
++Long runs are split; overlap context counts toward this limit.
++Substitutions requiring more context may differ from a complete run.
++This bounds individual shaping attempts, not total redisplay work or
++glyph-cache memory."
++  :type 'integer :group 'ns-contextual-composition
++  :safe (lambda (value) (and (integerp value) (<= 1 value 4096))))
++(defcustom ns-contextual-composition-context 2
++  "Neighbor characters used as shaping context on each side (0 through 2).
++Context includes ASCII spaces but stops at any text-property or overlay
++change and at font-coverage boundaries.  It is enabled only with bidi
++reordering disabled or an explicit left-to-right paragraph direction.
++Context counts toward `ns-contextual-composition-max-run'.
++Zero disables overlap.  Two is an empirical compromise, not a guarantee
++for arbitrary fonts.  A cluster crossing the core falls back to core-only
++shaping rather than displaying part of that cluster."
++  :type '(integer :tag "Context characters") :group 'ns-contextual-composition
++  :safe (lambda (value) (and (integerp value) (<= 0 value 2))))
++(defvar-local ns-contextual-composition--saved nil)
++(defvar-local ns-contextual-composition--had-local nil)
++(defvar-local ns-contextual-composition--auto nil)
++(defun ns-contextual-composition--shape (gstring direction)
++  "Shape GSTRING through the existing font backend using DIRECTION."
++  (font-shape-gstring gstring direction))
++(defun ns-contextual-composition--remove ()
++  (map-char-table
++   (lambda (c rules)
++     (when (consp rules)
++       (let ((rest (cl-remove-if
++                    (lambda (r) (and (vectorp r) (= (length r) 3)
++                                     (eq (aref r 2) 'ns-contextual-composition--shape))) rules)))
++         (unless (equal rules rest)
++           (set-char-table-range composition-function-table c rest)))))
++   composition-function-table))
++;;;###autoload
++(define-minor-mode ns-contextual-composition-mode
++  "Shape ASCII words and punctuation runs with the current font.
++This buffer-local mode uses Core Text on macOS.  It requires the
++native contextual composition boundary guard.  Individual attempts are
++bounded by `ns-contextual-composition-max-run'."
++  :lighter " Shape" :group 'ns-contextual-composition
++  (if ns-contextual-composition-mode
++      (progn
++        (unless (featurep 'ns-contextual-composition-boundaries)
++          (setq ns-contextual-composition-mode nil)
++          (user-error "This Emacs lacks contextual composition boundary support"))
++        (unless ns-contextual-composition--saved
++          (setq ns-contextual-composition--saved composition-function-table
++                ns-contextual-composition--had-local (local-variable-p 'composition-function-table)
++                ns-contextual-composition--auto auto-composition-mode)
++          (setq-local composition-function-table (copy-sequence composition-function-table)))
++        (ns-contextual-composition--remove)
++        (dolist (characters '("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
++                              "!\"#$%&'()*+,-./:;<=>?@[\\]^`{|}~"))
++          (let ((rule (vector (concat (regexp-opt (mapcar #'char-to-string characters)) "+")
++                              0 'ns-contextual-composition--shape)))
++            (mapc (lambda (c)
++                  (set-char-table-range
++                   composition-function-table c
++                   (cl-stable-sort
++                    (cons rule
++                          (copy-sequence (aref composition-function-table c)))
++                    #'> :key (lambda (r) (aref r 1)))))
++                (string-to-list characters))))
++        (auto-composition-mode 1))
++    (when ns-contextual-composition--saved
++      (ns-contextual-composition--remove)
++      (when (equal (let ((table (copy-sequence composition-function-table)))
++                     (optimize-char-table table #'equal) table)
++                   (let ((table (copy-sequence ns-contextual-composition--saved)))
++                     (optimize-char-table table #'equal) table))
++        (if ns-contextual-composition--had-local
++            (setq composition-function-table ns-contextual-composition--saved)
++          (kill-local-variable 'composition-function-table)))
++      (auto-composition-mode (if ns-contextual-composition--auto 1 -1))
++      (setq ns-contextual-composition--saved nil)))
++  (force-window-update (current-buffer)))
++(provide 'ns-contextual-composition)
++
++;;; ns-contextual-composition.el ends here
