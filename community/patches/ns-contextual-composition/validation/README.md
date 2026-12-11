@@ -20,7 +20,9 @@ prompted fixes for bidi eligibility, recursive cache insertion and failure retri
   4 MiB buffers retain a maximum shaping call of 256, with Emacs long-line
   optimizations enabled. These do not establish a total memory/work bound.
 - Patch application passes against Emacs 31.1 and tested emacs-31 HEAD. The native
-  source build passes. A full Homebrew formula build has not been run for this PR.
+  source build passes. The full Homebrew Emacs 31.1 build, recovered post-install,
+  formula test and 34 GUI tests also pass; see [Homebrew run](homebrew.md) for
+  the local-tap workarounds and exact scope.
 
 Real operator tests compare displayed glyphs with full-run shaping. Twelve
 operator strings are moved through eight offsets in long dash runs:
