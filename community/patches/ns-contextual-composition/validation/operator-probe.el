@@ -1,0 +1,63 @@
+;;; Native displayed operator sequences vs full-run shaping -*- lexical-binding: t; -*-
+(require 'cl-lib)
+(require 'json)
+(require 'ns-contextual-composition "term/ns-contextual-composition")
+(when (getenv "NSC_CONTEXT")
+  (setq ns-contextual-composition-context (string-to-number (getenv "NSC_CONTEXT"))))
+(run-with-timer 1 nil
+ (lambda ()
+   (condition-case err
+       (let ((budget (string-to-number (or (getenv "NSC_BUDGET") "16"))))
+       (let (results)
+         (delete-other-windows) (set-frame-size nil 100 30)
+         (dolist (family '("Monaspace Neon" "Fira Code" "Triplicate T4c"))
+           (let ((matches 0) (cases 0) mismatches)
+             (dolist (op '("->" "===" "!=" "<=>" "==>" "&&" "||" "..." "/*" "*/" "::" "++"))
+               (dotimes (offset 8)
+                 (with-temp-buffer
+                   (switch-to-buffer (current-buffer))
+                   (setq-local bidi-paragraph-direction 'left-to-right
+                               face-remapping-alist `((default (:family ,family :height 140))))
+                   (insert (concat (make-string (+ (- budget 9) offset) ?-) op (make-string 15 ?-)))
+                   (goto-char (point-max))
+                   (let ((ns-contextual-composition-max-run budget))
+                     (ns-contextual-composition-mode 1) (redisplay t)
+                     (let* ((snapshot (nsc-test-current-glyphs))
+                            (font (font-at 1))
+                            (whole (font-shape-gstring
+                                    (composition-get-gstring 1 (point-max) font nil) 'L2R))
+                            actual expected)
+                       ;; Read displayed glyphs BEFORE invoking the reference shaper.
+                       (dolist (row snapshot)
+                         (dolist (cell (nth 3 row))
+                           (when (and (= (aref cell 1) 1) (listp (aref cell 6)))
+                             (setq actual (nconc actual (copy-tree (aref cell 6)))))))
+                       (dotimes (i (lgstring-glyph-len whole))
+                         (when (lgstring-glyph whole i)
+                           (let ((g (copy-sequence (lgstring-glyph whole i))))
+                             (aset g 0 (1+ (aref g 0))) (aset g 1 (1+ (aref g 1)))
+                             (push g expected))))
+                       ;; C is shaper bookkeeping, not a rendered glyph attribute.
+                       (dolist (g actual) (aset g 2 0))
+                       (dolist (g expected) (aset g 2 0))
+                       (setq expected (nreverse expected))
+                       (cl-incf cases)
+                       (if (equal actual expected) (cl-incf matches)
+                         (progn
+                           (unless mismatches
+                             (with-temp-file (concat (getenv "NSC_OUTPUT") ".example.el")
+                               (let ((print-length nil) (print-level nil))
+                                 (prin1 (list family op offset actual expected) (current-buffer)))))
+                           (push (list op offset) mismatches)))
+                       ;; Even an appearance mismatch must retain every source char.
+                       (let ((coverage (make-vector (buffer-size) nil)))
+                         (dolist (g actual)
+                           (cl-loop for pos from (aref g 0) to (aref g 1)
+                                    do (aset coverage (1- pos) t)))
+                         (unless (cl-every #'identity coverage) (error "Lost operator text"))))))))
+             (push `((font . ,family) (cases . ,cases) (matches . ,matches)
+                     (mismatches . ,(vconcat (nreverse mismatches)))) results)))
+         (with-temp-file (getenv "NSC_OUTPUT") (insert (json-encode (nreverse results))))))
+     (error (with-temp-file (getenv "NSC_OUTPUT")
+              (insert (json-encode `((error . ,(prin1-to-string err))))))))
+   (kill-emacs)))
