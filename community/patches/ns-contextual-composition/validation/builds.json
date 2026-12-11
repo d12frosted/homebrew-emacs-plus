@@ -1,0 +1,16 @@
+{
+  "stock": {
+    "version": "31.2",
+    "options": "--with-ns --without-native-compilation --without-dbus --without-pop --without-mailutils --without-tree-sitter --without-rsvg --without-webp --without-imagemagick --with-gnutls --prefix=/tmp/emacs-coretext-test",
+    "features": "ACL GNUTLS LCMS2 LIBXML2 MODULES NOTIFY KQUEUE NS PDUMPER PNG SQLITE3 THREADS TOOLKIT_SCROLL_BARS ZLIB",
+    "contextual": null,
+    "instrumentation": null
+  },
+  "patched": {
+    "version": "31.2",
+    "options": "--with-ns --without-native-compilation --without-dbus --without-pop --without-mailutils --without-tree-sitter --without-rsvg --without-webp --without-imagemagick --with-gnutls --prefix=/tmp/emacs-coretext-test",
+    "features": "ACL GNUTLS LCMS2 LIBXML2 MODULES NOTIFY KQUEUE NS PDUMPER PNG SQLITE3 THREADS TOOLKIT_SCROLL_BARS ZLIB",
+    "contextual": true,
+    "instrumentation": null
+  }
+}

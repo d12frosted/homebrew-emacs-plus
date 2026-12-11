@@ -1,0 +1,14 @@
+{
+  "name": "ns-contextual-composition",
+  "description": "Opt-in Core Text shaping of ASCII words and punctuation with bounded context.",
+  "maintainer": {
+    "github": "cmore-zz"
+  },
+  "homepage": "https://github.com/d12frosted/homebrew-emacs-plus",
+  "compatibility": {
+    "emacs_versions": [
+      "31"
+    ]
+  },
+  "created_at": "2026-12-11"
+}

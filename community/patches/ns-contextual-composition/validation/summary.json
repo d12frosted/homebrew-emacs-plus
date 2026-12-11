@@ -1,0 +1,542 @@
+[
+  {
+    "font": "Fira Code",
+    "phase": "first-display",
+    "condition": "stock-default",
+    "median_ms": 10.673999786376953,
+    "min_ms": 9.054899215698242,
+    "max_ms": 10.736227035522461,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "first-display",
+    "condition": "stock-lisp",
+    "median_ms": 13.216972351074219,
+    "min_ms": 13.03410530090332,
+    "max_ms": 15.714168548583984,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "first-display",
+    "condition": "patched-full",
+    "median_ms": 28.36298942565918,
+    "min_ms": 22.619962692260742,
+    "max_ms": 35.90583801269531,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "first-display",
+    "condition": "patched-default",
+    "median_ms": 9.546995162963867,
+    "min_ms": 9.115934371948242,
+    "max_ms": 11.219978332519531,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "first-display",
+    "condition": "patched-lisp",
+    "median_ms": 16.279935836791992,
+    "min_ms": 13.626813888549805,
+    "max_ms": 16.51310920715332,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-first",
+    "condition": "stock-default",
+    "median_ms": 1.9700497388839722,
+    "min_ms": 1.8310606479644775,
+    "max_ms": 1.9937634468078613,
+    "median_gc_ms": 0.26093750000000004
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-first",
+    "condition": "stock-lisp",
+    "median_ms": 2.701476216316223,
+    "min_ms": 2.5776147842407227,
+    "max_ms": 2.7772635221481323,
+    "median_gc_ms": 0.5559125
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-first",
+    "condition": "patched-full",
+    "median_ms": 3.807935118675232,
+    "min_ms": 3.619438409805298,
+    "max_ms": 3.8756996393203735,
+    "median_gc_ms": 0.9531375000000001
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-first",
+    "condition": "patched-default",
+    "median_ms": 1.8645882606506348,
+    "min_ms": 1.7257630825042725,
+    "max_ms": 2.1159112453460693,
+    "median_gc_ms": 0.27613750000000004
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-first",
+    "condition": "patched-lisp",
+    "median_ms": 2.53598690032959,
+    "min_ms": 2.4714618921279907,
+    "max_ms": 2.605724334716797,
+    "median_gc_ms": 0.44299999999999995
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-repeat",
+    "condition": "stock-default",
+    "median_ms": 1.8277764320373535,
+    "min_ms": 1.7933011054992676,
+    "max_ms": 1.8509387969970703,
+    "median_gc_ms": 0.2596625
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-repeat",
+    "condition": "stock-lisp",
+    "median_ms": 2.702200412750244,
+    "min_ms": 2.6498138904571533,
+    "max_ms": 2.8166115283966064,
+    "median_gc_ms": 0.530575
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-repeat",
+    "condition": "patched-full",
+    "median_ms": 2.7225643396377563,
+    "min_ms": 2.7162760496139526,
+    "max_ms": 2.763912081718445,
+    "median_gc_ms": 0.3273124999999998
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-repeat",
+    "condition": "patched-default",
+    "median_ms": 1.751011610031128,
+    "min_ms": 1.703062653541565,
+    "max_ms": 2.0027518272399902,
+    "median_gc_ms": 0.24287500000000004
+  },
+  {
+    "font": "Fira Code",
+    "phase": "scroll-repeat",
+    "condition": "patched-lisp",
+    "median_ms": 2.4593740701675415,
+    "min_ms": 2.3871243000030518,
+    "max_ms": 2.7656257152557373,
+    "median_gc_ms": 0.4330125000000001
+  },
+  {
+    "font": "Fira Code",
+    "phase": "edit",
+    "condition": "stock-default",
+    "median_ms": 0.09302496910095215,
+    "min_ms": 0.08873641490936279,
+    "max_ms": 0.21427571773529053,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "edit",
+    "condition": "stock-lisp",
+    "median_ms": 0.12827515602111816,
+    "min_ms": 0.11943578720092773,
+    "max_ms": 0.13052523136138916,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "edit",
+    "condition": "patched-full",
+    "median_ms": 0.2161473035812378,
+    "min_ms": 0.2133876085281372,
+    "max_ms": 0.22803843021392822,
+    "median_gc_ms": 0.07672500000000006
+  },
+  {
+    "font": "Fira Code",
+    "phase": "edit",
+    "condition": "patched-default",
+    "median_ms": 0.08762478828430176,
+    "min_ms": 0.07880032062530518,
+    "max_ms": 0.10241270065307617,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Fira Code",
+    "phase": "edit",
+    "condition": "patched-lisp",
+    "median_ms": 0.1202613115310669,
+    "min_ms": 0.11872649192810059,
+    "max_ms": 0.1355886459350586,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "first-display",
+    "condition": "stock-default",
+    "median_ms": 20.283937454223633,
+    "min_ms": 19.356966018676758,
+    "max_ms": 20.583152770996094,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "first-display",
+    "condition": "stock-lisp",
+    "median_ms": 20.16282081604004,
+    "min_ms": 19.926071166992188,
+    "max_ms": 20.227909088134766,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "first-display",
+    "condition": "patched-full",
+    "median_ms": 23.914098739624023,
+    "min_ms": 23.53191375732422,
+    "max_ms": 34.15083885192871,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "first-display",
+    "condition": "patched-default",
+    "median_ms": 19.743919372558594,
+    "min_ms": 18.156051635742188,
+    "max_ms": 21.998882293701172,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "first-display",
+    "condition": "patched-lisp",
+    "median_ms": 21.379947662353516,
+    "min_ms": 21.20804786682129,
+    "max_ms": 21.49200439453125,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-first",
+    "condition": "stock-default",
+    "median_ms": 2.5116145610809326,
+    "min_ms": 2.4593770503997803,
+    "max_ms": 2.534151077270508,
+    "median_gc_ms": 0.19632499999999997
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-first",
+    "condition": "stock-lisp",
+    "median_ms": 2.5089502334594727,
+    "min_ms": 2.342459559440613,
+    "max_ms": 2.5339245796203613,
+    "median_gc_ms": 0.5182249999999999
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-first",
+    "condition": "patched-full",
+    "median_ms": 3.576338291168213,
+    "min_ms": 3.442549705505371,
+    "max_ms": 3.665587306022644,
+    "median_gc_ms": 1.0054624999999997
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-first",
+    "condition": "patched-default",
+    "median_ms": 2.3444265127182007,
+    "min_ms": 2.287188172340393,
+    "max_ms": 2.4396270513534546,
+    "median_gc_ms": 0.191
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-first",
+    "condition": "patched-lisp",
+    "median_ms": 2.550363540649414,
+    "min_ms": 2.3888736963272095,
+    "max_ms": 2.5524646043777466,
+    "median_gc_ms": 0.4084875000000002
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-repeat",
+    "condition": "stock-default",
+    "median_ms": 2.396687865257263,
+    "min_ms": 2.371087670326233,
+    "max_ms": 2.5672882795333862,
+    "median_gc_ms": 0.18801249999999997
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-repeat",
+    "condition": "stock-lisp",
+    "median_ms": 2.5298357009887695,
+    "min_ms": 2.3689627647399902,
+    "max_ms": 2.553325891494751,
+    "median_gc_ms": 0.5408
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-repeat",
+    "condition": "patched-full",
+    "median_ms": 2.525237202644348,
+    "min_ms": 2.4740755558013916,
+    "max_ms": 2.680686116218567,
+    "median_gc_ms": 0.2184499999999999
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-repeat",
+    "condition": "patched-default",
+    "median_ms": 2.3262768983840942,
+    "min_ms": 2.2659629583358765,
+    "max_ms": 2.340972423553467,
+    "median_gc_ms": 0.1908
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "scroll-repeat",
+    "condition": "patched-lisp",
+    "median_ms": 2.3559629917144775,
+    "min_ms": 2.2652119398117065,
+    "max_ms": 2.430412173271179,
+    "median_gc_ms": 0.40538750000000023
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "edit",
+    "condition": "stock-default",
+    "median_ms": 1.013350486755371,
+    "min_ms": 1.0104119777679443,
+    "max_ms": 1.0442137718200684,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "edit",
+    "condition": "stock-lisp",
+    "median_ms": 0.11906325817108154,
+    "min_ms": 0.11774897575378418,
+    "max_ms": 0.12977421283721924,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "edit",
+    "condition": "patched-full",
+    "median_ms": 0.13736188411712646,
+    "min_ms": 0.12193620204925537,
+    "max_ms": 0.14116168022155762,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "edit",
+    "condition": "patched-default",
+    "median_ms": 1.0078132152557373,
+    "min_ms": 0.9853124618530273,
+    "max_ms": 1.021924614906311,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Monaspace Neon",
+    "phase": "edit",
+    "condition": "patched-lisp",
+    "median_ms": 0.11273622512817383,
+    "min_ms": 0.10809898376464844,
+    "max_ms": 0.1140892505645752,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "first-display",
+    "condition": "stock-default",
+    "median_ms": 5.088090896606445,
+    "min_ms": 5.073070526123047,
+    "max_ms": 5.563974380493164,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "first-display",
+    "condition": "stock-lisp",
+    "median_ms": 8.819818496704102,
+    "min_ms": 8.013010025024414,
+    "max_ms": 9.227991104125977,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "first-display",
+    "condition": "patched-full",
+    "median_ms": 10.545969009399414,
+    "min_ms": 9.857892990112305,
+    "max_ms": 10.905981063842773,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "first-display",
+    "condition": "patched-default",
+    "median_ms": 5.584001541137695,
+    "min_ms": 5.070924758911133,
+    "max_ms": 5.923986434936523,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "first-display",
+    "condition": "patched-lisp",
+    "median_ms": 8.599996566772461,
+    "min_ms": 8.301019668579102,
+    "max_ms": 9.514093399047852,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-first",
+    "condition": "stock-default",
+    "median_ms": 1.8753349781036377,
+    "min_ms": 1.7843127250671387,
+    "max_ms": 1.9675880670547485,
+    "median_gc_ms": 0.2594875
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-first",
+    "condition": "stock-lisp",
+    "median_ms": 2.694976329803467,
+    "min_ms": 2.56977379322052,
+    "max_ms": 2.8178870677948,
+    "median_gc_ms": 0.5801750000000001
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-first",
+    "condition": "patched-full",
+    "median_ms": 3.5712629556655884,
+    "min_ms": 3.3920228481292725,
+    "max_ms": 3.6841243505477905,
+    "median_gc_ms": 0.8909374999999997
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-first",
+    "condition": "patched-default",
+    "median_ms": 1.8655359745025635,
+    "min_ms": 1.7574995756149292,
+    "max_ms": 1.9994378089904785,
+    "median_gc_ms": 0.25193750000000004
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-first",
+    "condition": "patched-lisp",
+    "median_ms": 2.587410807609558,
+    "min_ms": 2.578824758529663,
+    "max_ms": 2.6062369346618652,
+    "median_gc_ms": 0.4668874999999996
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-repeat",
+    "condition": "stock-default",
+    "median_ms": 1.906663179397583,
+    "min_ms": 1.893410086631775,
+    "max_ms": 1.9488602876663208,
+    "median_gc_ms": 0.26673749999999996
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-repeat",
+    "condition": "stock-lisp",
+    "median_ms": 2.658337354660034,
+    "min_ms": 2.62182354927063,
+    "max_ms": 2.7452856302261353,
+    "median_gc_ms": 0.5177124999999998
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-repeat",
+    "condition": "patched-full",
+    "median_ms": 2.85128653049469,
+    "min_ms": 2.7188628911972046,
+    "max_ms": 2.872687578201294,
+    "median_gc_ms": 0.2643374999999996
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-repeat",
+    "condition": "patched-default",
+    "median_ms": 1.8354982137680054,
+    "min_ms": 1.825001835823059,
+    "max_ms": 1.9596368074417114,
+    "median_gc_ms": 0.2503749999999999
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "scroll-repeat",
+    "condition": "patched-lisp",
+    "median_ms": 2.5703758001327515,
+    "min_ms": 2.563464641571045,
+    "max_ms": 2.740025520324707,
+    "median_gc_ms": 0.44868750000000013
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "edit",
+    "condition": "stock-default",
+    "median_ms": 0.1222372055053711,
+    "min_ms": 0.12081265449523926,
+    "max_ms": 0.12451112270355225,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "edit",
+    "condition": "stock-lisp",
+    "median_ms": 0.1313239336013794,
+    "min_ms": 0.13122260570526123,
+    "max_ms": 0.13717412948608398,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "edit",
+    "condition": "patched-full",
+    "median_ms": 0.13047754764556885,
+    "min_ms": 0.12348592281341553,
+    "max_ms": 0.1375257968902588,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "edit",
+    "condition": "patched-default",
+    "median_ms": 0.12031197547912598,
+    "min_ms": 0.1151740550994873,
+    "max_ms": 0.13081133365631104,
+    "median_gc_ms": 0.0
+  },
+  {
+    "font": "Triplicate T4c",
+    "phase": "edit",
+    "condition": "patched-lisp",
+    "median_ms": 0.13923943042755127,
+    "min_ms": 0.1314103603363037,
+    "max_ms": 0.1407146453857422,
+    "median_gc_ms": 0.0
+  }
+]
