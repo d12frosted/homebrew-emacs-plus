@@ -74,6 +74,7 @@ class EmacsPlusAT30 < EmacsBase
   local_patch "round-undecorated-frame", sha: "7e39e694ce9dca50db72c09be442c1278d1900d69c2402f289742aeae8ea4c3e"
   local_patch "fix-macos-tahoe-scrolling", sha: "847a38346c5d917c83ba8c28d63c85006e51e2c0e08c2a2343b3ec9a3f40e380"
   local_patch "fix-ns-x-colors", sha: "9e5d3e26a8d388d3a000b697d582769645ca93ad597b4113744deba4b89a8b9e"
+  local_patch "fix-ns-launch-focus", sha: "cb8e6600194314a628b6f304c134867d924875c5bf136ea2fd3a3b10f118c41e"
 
   #
   # Install

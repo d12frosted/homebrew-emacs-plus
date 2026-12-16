@@ -74,6 +74,16 @@ class EmacsBase < Formula
     end
   end
 
+  # Like local_patch, but only for the stable release tarball, not --HEAD.
+  # Use it for upstream fixes that the release lacks but the branch HEAD
+  # builds already has, where the patch would fail to apply on HEAD.
+  def self.stable_local_patch(name, sha:)
+    stable.patch do
+      url (@@urlResolver.patch_url name), :using => CopyDownloadStrategy
+      sha256 sha
+    end
+  end
+
   # Read revision from build.yml at class definition time
   # Returns revision string for given version, or nil if not set
   # Note: This runs at class load time, so we silently ignore config errors here.

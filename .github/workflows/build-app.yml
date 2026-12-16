@@ -92,6 +92,7 @@ jobs:
             "fix-ns-x-colors"
             "fix-ns-scroll-crash"
             "fix-ns-appdefined-window"
+            "fix-ns-launch-focus"  # stable lane only: emacs-31 has it since 31.2
           )
           for patch_name in "${PATCHES[@]}"; do
             patch_file="../patches/emacs-$EMACS_VERSION/${patch_name}.patch"

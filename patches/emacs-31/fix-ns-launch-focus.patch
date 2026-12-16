@@ -1,0 +1,37 @@
+Fix Emacs not gaining focus when launched on macOS (bug#81683, bug#76814).
+
+ns_term_init activated the application before calling [NSApp run], so
+Emacs launched from a terminal (or as EDITOR) could open its frame
+behind the terminal window.  The fix activates after [NSApp run]
+instead, using [NSApp activate] on macOS 14 and later.
+
+This is commit 478dcbc17ec from the emacs-31 branch (cherry-picked
+from cc15723d21b on master).  It is in 31.2, but not in the 31.1
+release tarball.  Drop it once the formula moves to 31.2.
+See: https://debbugs.gnu.org/81683
+
+diff --git a/src/nsterm.m b/src/nsterm.m
+--- a/src/nsterm.m
++++ b/src/nsterm.m
+@@ -6133,14 +6133,16 @@
+                             NSFilenamesPboardType,
+ #endif
+                             NSPasteboardTypeURL, nil] retain];
+-
+-  /* If fullscreen is in init/default-frame-alist, focus isn't set
+-     right for fullscreen windows, so set this.  */
+-  [NSApp activateIgnoringOtherApps:YES];
+ 
+   NSTRACE_MSG ("Call NSApp run");
+-
+   [NSApp run];
++
++#if defined (NS_IMPL_COCOA) && MAC_OS_X_VERSION_MAX_ALLOWED >= 140000
++  [NSApp activate];
++#else
++  [NSApp activateIgnoringOtherApps:YES];
++#endif
++
+   ns_do_open_file = YES;
+ 
+ #ifdef NS_IMPL_GNUSTEP
