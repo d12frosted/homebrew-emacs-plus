@@ -3,6 +3,20 @@
 
 This file documents notable changes to Emacs Plus.
 
+* 2026-12-16
+
+** Bug fixes
+
+*** Emacs opened in the background when launched from a terminal
+
+When you started Emacs from a terminal, or a tool started it as =EDITOR=, the frame opened behind the terminal window and the tool looked stuck until you switched to Emacs. On launch Emacs activated itself before its event loop was running, which did not bring it to the front. See [[https://github.com/d12frosted/homebrew-emacs-plus/issues/942][#942]], [[https://debbugs.gnu.org/81683][bug#81683]] and [[https://debbugs.gnu.org/76814][bug#76814]].
+
+The upstream fix activates Emacs after the event loop starts. It is in Emacs 31.2, so =emacs-plus@31= (still on 31.1) applies it as a built-in patch to the release build until the formula moves to 31.2; =--HEAD= builds of the =emacs-31= branch already have it. =emacs-plus@30= applies it too, to both the release and =--HEAD= builds, since the =emacs-30= branch does not have it. =emacs-plus@32=, =emacs-plus-app@next= and =emacs-plus-app@master= already have it, and =emacs-plus-app= gets it with its next build.
+
+#+begin_src bash
+  brew reinstall emacs-plus@31   # or emacs-plus@30
+#+end_src
+
 * 2026-12-03
 
 ** Bug fixes
