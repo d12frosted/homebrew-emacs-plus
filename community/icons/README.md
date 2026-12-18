@@ -46,7 +46,7 @@ Check the "Pre-Tahoe" column to see if an icon has proper pre-Tahoe support.
 | Light | Dark | Name | Pre-Tahoe | Author | Source |
 |:-----:|:----:|------|:---------:|--------|--------|
 | ![Light](dragon-plus/preview-light.png) | ![Dark](dragon-plus/preview-dark.png) | `dragon-plus` | ✓ | [d12frosted](https://github.com/d12frosted) | [Source](https://github.com/d12frosted/homebrew-emacs-plus) |
-| ![Light](liquid-glass/preview-light.png) | ![Dark](liquid-glass/preview-dark.png) | `liquid-glass` | ✗ | [leaferiksen](https://github.com/leaferiksen) | [Source](https://github.com/leaferiksen/emacs-liquid-glass-icon) |
+| ![Light](liquid-glass/preview-light.png) | ![Dark](liquid-glass/preview-dark.png) | `liquid-glass` | ✓ | [leaferiksen](https://github.com/leaferiksen) | [Source](https://github.com/leaferiksen/emacs-liquid-glass-icon) |
 | ![Light](retro-emacs-logo/preview-light.png) | ![Dark](retro-emacs-logo/preview-dark.png) | `retro-emacs-logo` | ✓ | [Luis Fernandes](https://en.m.wikipedia.org/wiki/File:Emacs-logo.svg) (maintained by [Mike-Woolley](https://github.com/Mike-Woolley)) | [Source](https://github.com/d12frosted/homebrew-emacs-plus) |
 
 ## All Icons (74)
