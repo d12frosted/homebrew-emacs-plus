@@ -77,17 +77,33 @@ validate:
 # Formula builds
 #
 
+# Homebrew 7.0.14 dropped installing formulae from a file path, so the copy is
+# installed through a temporary tap that links to this checkout. The tap, its
+# trust entry and the copy are removed when the target exits.
+LOCAL_TAP := d12frosted-local/emacs-plus
+
 formula-%:
 	@echo "==> Building emacs-plus@$*"
 	@VERSION=$*; \
 	SOURCE_FILE="Formula/emacs-plus@$$VERSION.rb"; \
 	TARGET_FILE="Formula/emacs-plus-local.rb"; \
+	TAP_DIR="$$(brew --repository)/Library/Taps/d12frosted-local/homebrew-emacs-plus"; \
 	if [ ! -f "$$SOURCE_FILE" ]; then \
 		echo "Error: $$SOURCE_FILE not found"; \
 		echo "Valid versions: 29, 30, 31, 32"; \
 		exit 1; \
 	fi; \
-	cleanup() { rm -f "$$TARGET_FILE"; }; \
+	if [ -e "$$TAP_DIR" ] && [ ! -L "$$TAP_DIR" ]; then \
+		echo "Error: $$TAP_DIR exists and is not a symlink"; \
+		exit 1; \
+	fi; \
+	cleanup() { \
+		rm -f "$$TARGET_FILE"; \
+		brew untrust --formula "$(LOCAL_TAP)/emacs-plus-local" >/dev/null 2>&1; \
+		rm -f "$$TAP_DIR"; \
+		rmdir "$$(dirname "$$TAP_DIR")" 2>/dev/null; \
+		true; \
+	}; \
 	trap cleanup EXIT INT TERM; \
 	cp "$$SOURCE_FILE" "$$TARGET_FILE"; \
 	case $$VERSION in \
@@ -99,8 +115,11 @@ formula-%:
 	export HOMEBREW_EMACS_PLUS_MODE=local; \
 	export HOMEBREW_NO_INSTALL_UPGRADE=true; \
 	export HOMEBREW_NO_AUTO_UPDATE=true; \
+	mkdir -p "$$(dirname "$$TAP_DIR")"; \
+	ln -sfn "$$PWD" "$$TAP_DIR"; \
+	brew trust --formula "$(LOCAL_TAP)/emacs-plus-local" >/dev/null || exit 1; \
 	brew uninstall emacs-plus-local 2>/dev/null || true; \
-	HOMEBREW_DEVELOPER=1 brew install --formula "./$$TARGET_FILE" $(EXTRA_ARGS)
+	HOMEBREW_DEVELOPER=1 brew install --formula "$(LOCAL_TAP)/emacs-plus-local" $(EXTRA_ARGS)
 
 #
 # Post-install simulation

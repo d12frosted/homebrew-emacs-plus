@@ -100,6 +100,10 @@ Build formulas from source (tests local Formula/ and Library/ changes):
 
 This creates a temporary =emacs-plus-local= formula and installs it. That way you can play with formula without uninstalling =emacs-plus=.
 
+Homebrew no longer installs formulae from a file path, so the target links the checkout as a temporary =d12frosted-local/emacs-plus= tap, trusts =emacs-plus-local= in it and installs =d12frosted-local/emacs-plus/emacs-plus-local=. The link, the trust entry and the formula copy are removed when the target exits.
+
+With =--HEAD= (or =--build-from-source=), Homebrew runs post-install from the copy of the formula stored in the keg, and that copy loads =Library/= from the installed =d12frosted/emacs-plus= tap rather than from the checkout.
+
 ** Cask builds
 
 Install casks from pre-built binaries (tests local Cask/ and Library/ changes):
