@@ -1,0 +1,88 @@
+Fix a use-after-free crash in the NS port during font lookup (bug#81619).
+
+-[EmacsView layoutSublayersOfLayer:] ran a full redisplay whenever the
+frame was garbaged.  Core Animation can call it from inside [NSApp run]
+while Emacs is nested in C code that holds raw face pointers: for
+example, macfont_list calls unblock_input during font lookup, which
+reads input and runs the Cocoa event loop.  If face_change is set, as
+it is right after changing the default face's font, that redisplay
+frees every realized face, and face_for_char then uses a freed face.
+This crashes in lface_hash (address 0x8) or in font_find_for_lface,
+typically at startup.  The fix redisplays there only during a live
+resize, which is the case the hook exists for.
+
+This is commit 4587e776a0 from the emacs-31 branch.  It is in 31.2,
+but not in the 31.1 release tarball.  Drop it once the formula moves
+to 31.2.
+See: https://debbugs.gnu.org/81619
+See: https://github.com/d12frosted/homebrew-emacs-plus/issues/898
+
+diff --git a/src/nsterm.m b/src/nsterm.m
+--- a/src/nsterm.m
++++ b/src/nsterm.m
+@@ -840,6 +840,30 @@ Free a pool and temporary objects it refers to (callable from C)
+ #endif
+ }
+ 
++/* Since redisplay can call arbitrary Lisp that may signal, we guard
++   against calling it while waiting_for_input is set, in which state any
++   signal causes an immediate abort.
++
++   If there is IO going on when redisplay is run here Emacs
++   crashes.  I think it's because this code will always be run
++   within the run loop and for whatever reason processing input
++   is dangerous.  This technique was stolen wholesale from
++   nsmenu.m and seems to work.
++
++   Use of this function probably implies a deeper bug that's hard to
++   fix.  */
++static void
++ns_safe_redisplay ()
++{
++  bool owfi = waiting_for_input;
++  waiting_for_input = 0;
++  block_input ();
++
++  redisplay ();
++
++  unblock_input ();
++  waiting_for_input = owfi;
++}
+ 
+ /* ==========================================================================
+ 
+@@ -9371,22 +9395,9 @@ - (void)copyRect:(NSRect)srcRect to:(NSPoint)dest
+    appears to be safe to call redisplay here.  */
+ - (void)layoutSublayersOfLayer:(CALayer *)layer
+ {
+-  if (!redisplaying_p && FRAME_GARBAGED_P (emacsframe))
+-    {
+-      /* If there is IO going on when redisplay is run here Emacs
+-         crashes.  I think it's because this code will always be run
+-         within the run loop and for whatever reason processing input
+-         is dangerous.  This technique was stolen wholesale from
+-         nsmenu.m and seems to work.  */
+-      bool owfi = waiting_for_input;
+-      waiting_for_input = 0;
+-      block_input ();
+-
+-      redisplay ();
+-
+-      unblock_input ();
+-      waiting_for_input = owfi;
+-    }
++  if (!redisplaying_p && FRAME_GARBAGED_P (emacsframe)
++      && [[self window] inLiveResize])
++    ns_safe_redisplay();
+ }
+ #endif
+ 
+@@ -9490,7 +9501,7 @@ - (NSDragOperation) draggingUpdated: (id <NSDraggingInfo>) sender
+   safe_calln (Vns_drag_motion_function, frame,
+ 	      make_fixnum (x), make_fixnum (y));
+ 
+-  redisplay ();
++  ns_safe_redisplay();
+ #endif
+ 
+   unbind_to (count, Qnil);

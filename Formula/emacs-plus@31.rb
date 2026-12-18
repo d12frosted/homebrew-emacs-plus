@@ -86,6 +86,7 @@ class EmacsPlusAT31 < EmacsBase
   local_patch "fix-ns-scroll-crash", sha: "3250bf6e45cdcb3f4cbc0ace2d2d3200464331cbfb34613980554e31ec45fe6c"
   local_patch "fix-ns-appdefined-window", sha: "5132385d22dd3c2706df6dab95dd6237fb3b4ad15eaad07af71e2fafc03ac78e"
   stable_local_patch "fix-ns-launch-focus", sha: "37ca52b8366e5c437e7e576b19062fb94ed4202af8a721f2709f27d1a404e1a5"
+  stable_local_patch "fix-ns-layout-crash", sha: "5eaefee0ad7fa75316b806a9190c0ae9925778e923822699930214e1e6866dc5"
 
   #
   # Install

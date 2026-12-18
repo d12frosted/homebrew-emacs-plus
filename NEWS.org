@@ -7,6 +7,16 @@ This file documents notable changes to Emacs Plus.
 
 ** Bug fixes
 
+*** Crash at startup in =lface_hash= or =font_find_for_lface=
+
+Emacs 31.1 could crash at startup soon after your config changed the =default= face's font, for example when a later package checked whether a character can be displayed. While Emacs was looking up a font, macOS could ask it to lay out the frame, and Emacs ran a full redisplay at that point. That redisplay freed the face the font lookup was still using. See [[https://github.com/d12frosted/homebrew-emacs-plus/issues/898][#898]] and [[https://debbugs.gnu.org/81619][bug#81619]].
+
+The upstream fix redisplays at that point only while you resize the frame. It is in Emacs 31.2, so =emacs-plus@31= (still on 31.1) applies it as a built-in patch to the release build until the formula moves to 31.2; =--HEAD= builds of the =emacs-31= branch already have it. =emacs-plus@32=, =emacs-plus-app@next= and =emacs-plus-app@master= already have it, and =emacs-plus-app= gets it with its next build.
+
+#+begin_src bash
+  brew reinstall emacs-plus@31
+#+end_src
+
 *** Post-install failed for --HEAD and --build-from-source installs
 
 When you installed a formula with =--HEAD= or =--build-from-source=, the install finished with "The post-install step did not complete successfully". So the Info manuals were not registered, the icon from =build.yml= was not applied and the apps were not re-signed. For these installs Homebrew runs post-install from the copy of the formula it keeps in the keg, and that copy could not find the =Library/= code next to it.
