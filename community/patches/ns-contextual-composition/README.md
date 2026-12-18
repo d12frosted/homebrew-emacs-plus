@@ -1,10 +1,10 @@
 # Contextual font shaping on macOS (experimental)
 
-An opt-in, buffer-local mode for Emacs 31's NS backend. It sends ASCII words and
-punctuation to Core Text for font-defined ligatures and texture healing, without
-font-specific character-pair lists or a HarfBuzz dependency. Stock Emacs can
-already enable healing with Lisp composition rules; this patch adds native
-boundary checks, bounded shaping spans and neighboring context.
+An opt-in, buffer-local mode for the NS backend in Emacs 31 and 32. It sends
+ASCII words and punctuation to Core Text for font-defined ligatures and texture
+healing, without font-specific character-pair lists or a HarfBuzz dependency.
+Stock Emacs can already enable healing with Lisp composition rules. This patch
+adds native boundary checks, bounded shaping spans and neighboring context.
 
 ## Enable
 
@@ -15,8 +15,16 @@ patches:
   - ns-contextual-composition
 ```
 
-Rebuild with `brew reinstall --build-from-source emacs-plus@31`, then use
-`M-x ns-contextual-composition-mode` in a buffer, or configure hooks:
+Rebuild the source formula for your target branch. Prebuilt casks do not
+apply community patches.
+
+| Target | Command |
+| --- | --- |
+| Emacs 31 stable | `brew reinstall --build-from-source emacs-plus@31` |
+| Emacs 31 release branch (next) | `brew install --HEAD emacs-plus@31` |
+| Emacs 32 (master) | `brew reinstall --build-from-source emacs-plus@32` |
+
+Use `M-x ns-contextual-composition-mode` in a buffer, or configure hooks:
 
 ```elisp
 (require 'ns-contextual-composition "term/ns-contextual-composition")
