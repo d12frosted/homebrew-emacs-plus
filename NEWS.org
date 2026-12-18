@@ -17,6 +17,14 @@ The formulas now load =Library/= from the installed tap in that case. Reinstall 
   brew postinstall emacs-plus@31   # or the formula you have installed
 #+end_src
 
+*** liquid-glass icon was black before macOS Tahoe
+
+Before macOS 26 the system uses the =.icns= file, and the one shipped with =liquid-glass= was a flat black render of the icon. It is now built from the colorful default variant exported by the icon author. See [[https://github.com/d12frosted/homebrew-emacs-plus/issues/897][#897]].
+
+#+begin_src bash
+  brew reinstall --cask emacs-plus-app   # or emacs-plus@N for the formula
+#+end_src
+
 * 2026-12-16
 
 ** Bug fixes
