@@ -3,6 +3,20 @@
 
 This file documents notable changes to Emacs Plus.
 
+* 2026-12-18
+
+** Bug fixes
+
+*** Post-install failed for --HEAD and --build-from-source installs
+
+When you installed a formula with =--HEAD= or =--build-from-source=, the install finished with "The post-install step did not complete successfully". So the Info manuals were not registered, the icon from =build.yml= was not applied and the apps were not re-signed. For these installs Homebrew runs post-install from the copy of the formula it keeps in the keg, and that copy could not find the =Library/= code next to it.
+
+The formulas now load =Library/= from the installed tap in that case. Reinstall to get it working, or, if you would rather not rebuild, re-run the post-install of your current install:
+
+#+begin_src bash
+  brew postinstall emacs-plus@31   # or the formula you have installed
+#+end_src
+
 * 2026-12-16
 
 ** Bug fixes

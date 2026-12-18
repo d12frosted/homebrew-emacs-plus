@@ -1,4 +1,11 @@
-require_relative "../Library/EmacsBase"
+# Homebrew runs the post-install of --HEAD and --build-from-source installs
+# from the copy of this file it keeps in the keg, where ../Library does not
+# exist. Load Library from the installed tap in that case.
+begin
+  require_relative "../Library/EmacsBase"
+rescue LoadError
+  require Tap.fetch("d12frosted", "emacs-plus").path/"Library/EmacsBase"
+end
 
 class EmacsPlusAT26 < EmacsBase
   init "26.3", sha256: "4d90e6751ad8967822c6e092db07466b9d383ef1653feb2f95c93e7de66d3485"
