@@ -21,8 +21,11 @@ apply community patches.
 | Target | Command |
 | --- | --- |
 | Emacs 31 stable | `brew reinstall --build-from-source emacs-plus@31` |
-| Emacs 31 release branch (next) | `brew install --HEAD emacs-plus@31` |
+| Emacs 31 release branch (`--HEAD`) | `brew install --HEAD emacs-plus@31` |
 | Emacs 32 (master) | `brew reinstall --build-from-source emacs-plus@32` |
+
+`brew install --HEAD` does not replace an installed release build. To move
+from the release build to the branch, run `brew uninstall emacs-plus@31` first.
 
 Use `M-x ns-contextual-composition-mode` in a buffer, or configure hooks:
 
