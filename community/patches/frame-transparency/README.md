@@ -78,7 +78,12 @@ Images are drawn opaque by default. To give an image the same opacity as the gly
 (create-image svg 'svg t :ns-alpha-background t)
 ```
 
-It only has an effect when `alpha-background` is below 1 and `ns-alpha-elements` includes `ns-alpha-glyphs` (or `ns-alpha-all`). Other images stay opaque. Transparent parts of an image show the background behind it, except in SVG images: Emacs fills those with a solid background color, so they can stand out where the text background matches the frame background.
+It only has an effect when `alpha-background` is below 1 and `ns-alpha-elements` includes `ns-alpha-glyphs` (or `ns-alpha-all`). Other images stay opaque.
+
+Parts of an image that have the frame background color look slightly more opaque than the frame background next to them, because that color is painted twice: once by the window and once by the image. This usually happens when:
+
+- The image itself uses that color, for example a separator that goes from a mode line color to the default background.
+- An SVG image with transparent parts is shown on the frame background, because Emacs fills the transparent parts of SVGs with the background color.
 
 Lisp code can check for support with `(featurep 'ns-alpha-images)`.
 
