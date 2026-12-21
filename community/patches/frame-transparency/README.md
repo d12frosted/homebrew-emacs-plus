@@ -70,6 +70,23 @@ Background fills whose color matches the frame's default background color always
 
 Element-specific options (`ns-alpha-glyphs`, `ns-alpha-fringe` background clears, and `ns-alpha-stipple`) only apply to background fills whose color differs from the frame background (such as `hl-line`, `region`, and the `mode-line`). Fringe bitmaps (`ns-alpha-fringe`), boxed face outlines (`ns-alpha-box`), and 3D relief lines (`ns-alpha-relief`) keep their independent per-element behavior.
 
+### Images
+
+Images are drawn opaque by default. To give an image the same opacity as the glyph backgrounds next to it, set the `:ns-alpha-background` image property. This is useful for images that should blend in with the surrounding text, such as powerline-style mode line separators:
+
+``` emacs-lisp
+(create-image svg 'svg t :ns-alpha-background t)
+```
+
+It only has an effect when `alpha-background` is below 1 and `ns-alpha-elements` includes `ns-alpha-glyphs` (or `ns-alpha-all`). Other images stay opaque.
+
+Parts of an image that have the frame background color look slightly more opaque than the frame background next to them, because that color is painted twice: once by the window and once by the image. This usually happens when:
+
+- The image itself uses that color, for example a separator that goes from a mode line color to the default background.
+- An SVG image with transparent parts is shown on the frame background, because Emacs fills the transparent parts of SVGs with the background color.
+
+Lisp code can check for support with `(featurep 'ns-alpha-images)`.
+
 ## Example Config
 
 Here is an example of how I use this feature. It works using emacs clients attached to a daemon, or by launching the graphical process normally. This also addresses a common issue where the frame initializes with transparency but no blur effect until a redisplay occurs.
