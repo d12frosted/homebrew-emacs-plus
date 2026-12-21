@@ -216,7 +216,7 @@ index b21dd51..72858ad 100644
  extern int ns_select (int nfds, fd_set *readfds, fd_set *writefds,
  		      fd_set *exceptfds, struct timespec *timeout,
 diff --git a/src/nsterm.m b/src/nsterm.m
-index a5273e9..b709819 100644
+index a5273e9..8f836b8 100644
 --- a/src/nsterm.m
 +++ b/src/nsterm.m
 @@ -31,6 +31,7 @@ Updated by Christian Limpach (chris@nice.ch)
@@ -532,7 +532,42 @@ index a5273e9..b709819 100644
  
    if (bg_height > s->slice.height || s->img->hmargin || s->img->vmargin
        || s->img->mask || s->img->pixmap == 0 || s->width != s->background_width)
-@@ -4452,10 +4626,14 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4343,9 +4517,32 @@ Function modeled after x_draw_glyph_string_box ().
+         [[NSGraphicsContext currentContext]
+           setImageInterpolation:NSImageInterpolationNone];
+ 
++      NSCompositingOperation operation = NSCompositingOperationSourceOver;
++      CGFloat fraction = 1.0;
++
++#ifdef NS_IMPL_COCOA
++      /* An image with a non-nil :ns-alpha-background property is made as
++	 translucent as the background of glyphs.  */
++      if (s->f->alpha_background < 1.0
++	  && CONSP (s->img->spec)
++	  && !NILP (plist_get (XCDR (s->img->spec), QCns_alpha_background))
++	  && ns_alpha_element_enabled (s->f, Qns_alpha_glyphs))
++	{
++	  /* Keep the alpha of the background drawn above.  If that was
++	     cleared because it matches the frame background, there is no
++	     alpha to keep and the image would disappear, so apply
++	     `alpha-background' to the image itself.  */
++	  if (ns_alpha_for_pixel (s->f, Qns_alpha_glyphs,
++				  NS_FACE_BACKGROUND (face)) > 0.0)
++	    operation = NSCompositingOperationSourceAtop;
++	  else
++	    fraction = s->f->alpha_background;
++	}
++#endif
++
+       [img drawInRect:ir fromRect:ir
+-            operation:NSCompositingOperationSourceOver
+-             fraction:1.0 respectFlipped:YES hints:nil];
++            operation:operation
++             fraction:fraction respectFlipped:YES hints:nil];
+ 
+       /* Apparently image interpolation is not reset with
+          restoreGraphicsState, so we have to manually reset it.  */
+@@ -4452,10 +4649,14 @@ Function modeled after x_draw_glyph_string_box ().
  		face = FACE_FROM_ID (s->f, MOUSE_FACE_ID);
  	      prepare_face_for_display (s->f, face);
  
@@ -549,7 +584,7 @@ index a5273e9..b709819 100644
  	  NSRectFill (NSMakeRect (x, y, w, h));
  	}
      }
-@@ -4489,7 +4667,9 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4489,7 +4690,9 @@ Function modeled after x_draw_glyph_string_box ().
  	      /* On cocoa emacs the stipple is stored as a mask CGImage.
  		 First we want to clear the background with the bg
  		 color.  */
@@ -560,7 +595,7 @@ index a5273e9..b709819 100644
  	      NSRectFill (NSMakeRect (x, s->y, background_width, s->height));
  
  	      /* This part could possibly be improved, the author is
-@@ -4517,7 +4697,9 @@ Function modeled after x_draw_glyph_string_box ().
+@@ -4517,7 +4720,9 @@ Function modeled after x_draw_glyph_string_box ().
  #endif /* NS_IMPL_COCOA */
  	    }
  	  else
@@ -571,7 +606,7 @@ index a5273e9..b709819 100644
  
  	  NSRectFill (NSMakeRect (x, s->y, background_width, s->height));
  	}
-@@ -9075,8 +9257,9 @@ - (void)toggleFullScreen: (id)sender
+@@ -9075,8 +9280,9 @@ - (void)toggleFullScreen: (id)sender
          }
  
        [w setContentView:[fw contentView]];
@@ -583,7 +618,7 @@ index a5273e9..b709819 100644
          [w setOpaque: NO];
  
        f->border_width = [w borderWidth];
-@@ -9814,10 +9997,14 @@ - (instancetype) initWithEmacsFrame: (struct frame *) f
+@@ -9814,10 +10020,14 @@ - (instancetype) initWithEmacsFrame: (struct frame *) f
        f->border_width = [self borderWidth];
  
        col = [NSColor colorWithUnsignedLong:NS_FACE_BACKGROUND
@@ -601,7 +636,7 @@ index a5273e9..b709819 100644
  
        /* toolbar support */
        [self createToolbar:f];
-@@ -11530,6 +11717,16 @@ Convert an X font name (XLFD) to an NS font name.
+@@ -11530,6 +11740,18 @@ Convert an X font name (XLFD) to an NS font name.
    DEFSYM (Qns_drag_operation_link, "ns-drag-operation-link");
    DEFSYM (Qns_drag_operation_generic, "ns-drag-operation-generic");
    DEFSYM (Qns_handle_drag_motion, "ns-handle-drag-motion");
@@ -614,7 +649,18 @@ index a5273e9..b709819 100644
 +  DEFSYM (Qns_alpha_stipple, "ns-alpha-stipple");
 +  DEFSYM (Qns_alpha_relief, "ns-alpha-relief");
 +  DEFSYM (Qns_alpha_glyphs, "ns-alpha-glyphs");
++  /* Image property; see ns_dumpglyphs_image.  */
++  DEFSYM (QCns_alpha_background, ":ns-alpha-background");
 +#endif
  
    Fput (Qalt, Qmodifier_value, make_fixnum (alt_modifier));
    Fput (Qhyper, Qmodifier_value, make_fixnum (hyper_modifier));
+@@ -11760,6 +11982,8 @@ Nil means use fullscreen the old (< 10.7) way.  The old way works better with
+ 
+ #ifdef NS_IMPL_COCOA
+   Fprovide (Qcocoa, Qnil);
++  /* Lets Lisp check for the :ns-alpha-background image property.  */
++  Fprovide (intern_c_string ("ns-alpha-images"), Qnil);
+   syms_of_macfont ();
+ #else
+   Fprovide (Qgnustep, Qnil);
