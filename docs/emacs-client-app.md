@@ -208,7 +208,7 @@ Then users can:
 To use org-protocol with Emacs Client.app:
 
 1. Add `(require 'org-protocol)` to your Emacs init file
-2. Install a browser extension like [org-capture-extension](https://github.com/nicksellen/org-capture-extension)
+2. Install a browser extension like [org-capture-extension](https://github.com/sprig/org-capture-extension)
 3. With a formula, copy Emacs Client.app to `/Applications` for reliable URL handling (the casks already install it there):
    ```bash
    cp -R "$(brew --prefix emacs-plus@31)/Emacs Client.app" /Applications/
