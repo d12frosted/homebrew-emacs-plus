@@ -216,7 +216,7 @@ index b21dd51..72858ad 100644
  extern int ns_select (int nfds, fd_set *readfds, fd_set *writefds,
  		      fd_set *exceptfds, struct timespec *timeout,
 diff --git a/src/nsterm.m b/src/nsterm.m
-index a5273e9..8f836b8 100644
+index a5273e9..59c7215 100644
 --- a/src/nsterm.m
 +++ b/src/nsterm.m
 @@ -31,6 +31,7 @@ Updated by Christian Limpach (chris@nice.ch)
@@ -636,7 +636,34 @@ index a5273e9..8f836b8 100644
  
        /* toolbar support */
        [self createToolbar:f];
-@@ -11530,6 +11740,18 @@ Convert an X font name (XLFD) to an NS font name.
+@@ -10763,6 +10973,26 @@ - (void)resetCursorRects
+ }
+ 
+ 
++#ifdef NS_IMPL_COCOA
++/* The native scroller shades its track and knob, so unless
++   `ns-alpha-scroll-bar' is enabled draw both as flat opaque fills on a
++   translucent frame.  */
++- (void)drawRect: (NSRect)dirtyRect
++{
++  if (FRAME_LIVE_P (frame) && frame->alpha_background < 1.0
++      && !ns_alpha_element_enabled (frame, Qns_alpha_scroll_bar))
++    {
++      [[FRAME_BACKGROUND_COLOR (frame) colorWithAlphaComponent: 1.0] set];
++      NSRectFill (dirtyRect);
++      [[NSColor grayColor] set];
++      NSRectFill (NSInsetRect ([self rectForPart: NSScrollerKnob], 2, 0));
++    }
++  else
++    [super drawRect: dirtyRect];
++}
++#endif /* NS_IMPL_COCOA */
++
++
+ - (int) checkSamePosition: (int) position portion: (int) portion
+                     whole: (int) whole
+ {
+@@ -11530,6 +11760,19 @@ Convert an X font name (XLFD) to an NS font name.
    DEFSYM (Qns_drag_operation_link, "ns-drag-operation-link");
    DEFSYM (Qns_drag_operation_generic, "ns-drag-operation-generic");
    DEFSYM (Qns_handle_drag_motion, "ns-handle-drag-motion");
@@ -649,13 +676,14 @@ index a5273e9..8f836b8 100644
 +  DEFSYM (Qns_alpha_stipple, "ns-alpha-stipple");
 +  DEFSYM (Qns_alpha_relief, "ns-alpha-relief");
 +  DEFSYM (Qns_alpha_glyphs, "ns-alpha-glyphs");
++  DEFSYM (Qns_alpha_scroll_bar, "ns-alpha-scroll-bar");
 +  /* Image property; see ns_dumpglyphs_image.  */
 +  DEFSYM (QCns_alpha_background, ":ns-alpha-background");
 +#endif
  
    Fput (Qalt, Qmodifier_value, make_fixnum (alt_modifier));
    Fput (Qhyper, Qmodifier_value, make_fixnum (hyper_modifier));
-@@ -11760,6 +11982,8 @@ Nil means use fullscreen the old (< 10.7) way.  The old way works better with
+@@ -11760,6 +12003,8 @@ Nil means use fullscreen the old (< 10.7) way.  The old way works better with
  
  #ifdef NS_IMPL_COCOA
    Fprovide (Qcocoa, Qnil);
