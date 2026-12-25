@@ -49,6 +49,7 @@ To use the new features, choose which elements should be rendered with transpare
 ;;              ns-alpha-relief  (3D relief/shadow lines)
 ;;              ns-alpha-glyphs  (non-default glyph backgrounds like hl-line,
 ;;                                region, and mode-line)
+;;              ns-alpha-scroll-bar (scroll bars; opaque unless enabled)
 (set-frame-parameter nil 'ns-alpha-elements
     '(ns-alpha-default ns-alpha-fringe ns-alpha-glyphs)) ;; e.g.
 ```
@@ -69,6 +70,10 @@ Blur only works on Cocoa frames and is applied dynamically.
 Background fills whose color matches the frame's default background color always follow `ns-alpha-default`—even when drawn for fontified faces that inherit the frame background, or for fringes, internal borders, or stipple backgrounds with that same color. Instead of painting the frame background a second time over the translucent `NSWindow` background, those regions are cleared (alpha `0`) so the window background shows through uniformly underneath both the frame body and a transparent title bar, without opaque boxes behind syntax-highlighted text.
 
 Element-specific options (`ns-alpha-glyphs`, `ns-alpha-fringe` background clears, and `ns-alpha-stipple`) only apply to background fills whose color differs from the frame background (such as `hl-line`, `region`, and the `mode-line`). Fringe bitmaps (`ns-alpha-fringe`), boxed face outlines (`ns-alpha-box`), and 3D relief lines (`ns-alpha-relief`) keep their independent per-element behavior.
+
+### Scroll Bars
+
+On a translucent frame, scroll bars are drawn flat and fully opaque, with a track in the frame background color and a gray knob. To make them translucent instead, add `ns-alpha-scroll-bar` to `ns-alpha-elements`. `ns-alpha-all` includes it, so to keep opaque scroll bars list the other elements individually.
 
 ### Images
 
